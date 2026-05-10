@@ -1,0 +1,681 @@
+import { lessons, getLessonByIndex, getLessonCount } from "./data/mathCourse.js";
+import {
+  advanceFlow,
+  buildLessonPackage,
+  getLessonProgressText,
+  getPhaseLabel,
+  getVoiceStatusLabel,
+  isBoardSolved,
+  summarizeLessonOutcome,
+  toggleCellSelection,
+  createClassroomState,
+} from "./utils/classroom.js";
+import { evaluateQuizSelection } from "./utils/quiz.js";
+import { createNarrationPlayer } from "./utils/speech.js";
+
+const root = document.getElementById("root");
+
+if (!root) {
+  throw new Error("Root element not found");
+}
+
+let state = createClassroomState();
+let narrationWarmState = "idle";
+let narrationWarmPromise = null;
+const voice = createNarrationPlayer({
+  onLineStart: (line, index) => {
+    setState({
+      ...state,
+      voiceStatus: "speaking",
+      voiceBackend: voice.backend,
+      voiceLineIndex: index,
+      slideIndex: index,
+      voiceError: "",
+    });
+  },
+  onLineEnd: () => {},
+  onFinish: () => {
+    setState({
+      ...state,
+      phase: "interacting",
+      voiceStatus: "finished",
+      voiceBackend: voice.backend,
+    });
+  },
+  onError: (event) => {
+    setState({
+      ...state,
+      voiceStatus: "error",
+      voiceBackend: voice.backend,
+      voiceError: event?.error?.message || "语音播放失败",
+    });
+  },
+  onStatusChange: (status, backend) => {
+    if (status === "unavailable") {
+      setState({
+        ...state,
+        voiceStatus: status,
+        voiceBackend: backend || state.voiceBackend,
+      });
+      return;
+    }
+
+    if (status === "paused" || status === "idle" || status === "finished" || status === "error") {
+      setState({
+        ...state,
+        voiceStatus: status,
+        voiceBackend: backend || state.voiceBackend,
+      });
+      return;
+    }
+
+    if (status === "buffering" || status === "speaking") {
+      setState({
+        ...state,
+        voiceStatus: status,
+        voiceBackend: backend || state.voiceBackend,
+      });
+    }
+  },
+});
+
+function setState(nextState) {
+  state = nextState;
+  render();
+}
+
+function updateState(updater) {
+  state = updater(state);
+  render();
+}
+
+function getCurrentLesson() {
+  return getLessonByIndex(state.lessonIndex);
+}
+
+function getSelectedCellsCount() {
+  return state.selectedCells.length;
+}
+
+function getBoardCellLabel(interaction, index) {
+  if (Array.isArray(interaction.cellLabels) && interaction.cellLabels[index]) {
+    return interaction.cellLabels[index];
+  }
+
+  return `${index + 1}`;
+}
+
+function getWarmStateLabel(status) {
+  const labels = {
+    idle: "未预生成",
+    warming: "正在预生成",
+    ready: "已预生成",
+    error: "预生成失败",
+  };
+  return labels[status] || "未预生成";
+}
+
+function warmNarrationLibrary() {
+  if (narrationWarmPromise) {
+    return narrationWarmPromise;
+  }
+
+  narrationWarmState = "warming";
+  render();
+  narrationWarmPromise = fetch("/api/tts/preload")
+    .then((response) => {
+      if (!response.ok) {
+        throw new Error(`Warmup request failed with ${response.status}`);
+      }
+      return response.json();
+    })
+    .then(() => {
+      narrationWarmState = "ready";
+      render();
+    })
+    .catch(() => {
+      narrationWarmState = "error";
+      render();
+    });
+
+  return narrationWarmPromise;
+}
+
+function renderHero(lesson) {
+  const coursePath = lessons
+    .map((item, index) => {
+      const isActive = index === state.lessonIndex;
+      const isDone = state.completedLessons.includes(index);
+      return `
+        <div class="course-step ${isActive ? "is-active" : ""} ${isDone ? "is-complete" : ""}">
+          <span class="course-step__index">${index + 1}</span>
+          <div>
+            <strong>${item.title}</strong>
+            <p>${item.grade} 年级 · ${item.subject === "math" ? "数学" : item.subject}</p>
+          </div>
+        </div>
+      `;
+    })
+    .join("");
+
+  return `
+    <header class="hero">
+      <div class="hero__copy">
+        <p class="eyebrow">Mathematics Classroom</p>
+        <h1>小学数学 AI 课堂</h1>
+        <p class="hero__subtitle">
+          一个入口，一条线性课堂路径。AI 教师、幻灯片、交互看板和测验会围绕每个知识点形成完整学习闭环。
+        </p>
+      </div>
+      <div class="hero__note">
+        <strong>当前课次</strong>
+        <span>${getLessonProgressText(state.lessonIndex, getLessonCount())}</span>
+        <span>${lesson.title}</span>
+        <span>${getPhaseLabel(state.phase)}</span>
+        <span>课前音频：${getWarmStateLabel(narrationWarmState)}</span>
+      </div>
+    </header>
+    <section class="course-path" aria-label="课程路径">
+      ${coursePath}
+    </section>
+  `;
+}
+
+function renderEntryCard(lesson) {
+  return `
+    <section class="entry-card">
+      <div class="entry-card__copy">
+        <p class="eyebrow">单入口学习</p>
+        <h2>${lesson.title}</h2>
+        <p>${lesson.focus}</p>
+        <div class="entry-card__meta">
+          <span>${lesson.teacherGoal}</span>
+          <span>${lesson.nextPreview}</span>
+        </div>
+      </div>
+      <button class="primary-button" type="button" data-action="start">
+        开始今天的数学课
+      </button>
+    </section>
+  `;
+}
+
+function renderTeacherPanel(lesson, pkg) {
+  const currentNarration = pkg.narrationTimeline[Math.max(state.voiceLineIndex, 0)] || pkg.narrationTimeline[0];
+  const voiceReady = voice.supported;
+  const isSpeaking = state.voiceStatus === "speaking";
+  const isPaused = state.voiceStatus === "paused";
+
+  return `
+    <article class="panel teacher-panel">
+      <div class="panel__header">
+        <div>
+          <p class="eyebrow">AI 教师</p>
+          <h2>${lesson.title}</h2>
+        </div>
+        <span class="status-pill">${getPhaseLabel(state.phase)}</span>
+      </div>
+      <p class="teacher-panel__focus">${lesson.focus}</p>
+      <div class="voice-panel">
+        <div class="voice-panel__status">
+          <strong>${getVoiceStatusLabel(state.voiceStatus, state.voiceBackend)}</strong>
+          <span>${state.voiceBackend === "server" ? "服务端音频包已就绪" : voiceReady ? "浏览器语音已就绪" : "当前浏览器不支持自动语音"}</span>
+          <span>预生成状态：${getWarmStateLabel(narrationWarmState)}</span>
+        </div>
+        <div class="voice-panel__actions">
+          ${
+            voiceReady && state.phase === "explaining"
+              ? `
+            <button class="secondary-button" type="button" data-action="${isSpeaking ? "pause-voice" : "resume-voice"}">
+              ${isSpeaking ? "暂停语音" : "继续语音"}
+            </button>
+            <button class="secondary-button" type="button" data-action="replay-voice">
+              重播讲解
+            </button>
+          `
+              : voiceReady
+                ? `
+            <button class="secondary-button" type="button" data-action="replay-voice">
+              播放讲解
+            </button>
+          `
+                : `<span class="ghost-pill">请查看文字讲解，语音稍后可接服务端 TTS</span>`
+          }
+        </div>
+      </div>
+      <ol class="narration-list">
+        ${pkg.narration.map((line, index) => `<li class="${state.voiceLineIndex === index ? "is-speaking" : ""}">${line}</li>`).join("")}
+      </ol>
+      ${
+        currentNarration
+          ? `<p class="teacher-panel__current">当前讲解：${currentNarration.text}</p>`
+          : ""
+      }
+      ${state.voiceError ? `<p class="teacher-panel__error">${state.voiceError}</p>` : ""}
+      <div class="teacher-panel__footer">
+        <p class="teacher-panel__hint">${lesson.teacherGoal}</p>
+        ${
+          state.phase === "introducing"
+            ? `<button class="primary-button" type="button" data-action="open-explanation">开始语音讲解</button>`
+            : state.phase === "completed"
+              ? `<button class="primary-button" type="button" data-action="restart">重新开始</button>`
+              : `<span class="ghost-pill">按课堂步骤继续推进</span>`
+        }
+      </div>
+    </article>
+  `;
+}
+
+function renderSlidePanel(lesson, pkg) {
+  const slideCount = pkg.slides.length;
+  const currentSlide = pkg.slides[Math.min(state.slideIndex, slideCount - 1)];
+  const isExplaining = state.phase === "explaining";
+  const voiceReady = voice.supported;
+
+  return `
+    <article class="panel slide-panel ${isExplaining ? "is-live" : ""}">
+      <div class="panel__header">
+        <div>
+          <p class="eyebrow">幻灯片</p>
+          <h3>${currentSlide.title}</h3>
+        </div>
+        <span class="status-pill">${currentSlide.order} / ${slideCount}</span>
+      </div>
+      <div class="slide-card">
+        <p class="slide-card__body">${currentSlide.body}</p>
+        <p class="slide-card__note">${currentSlide.note}</p>
+      </div>
+      <div class="slide-card__rail">
+        ${pkg.slides
+          .map(
+            (slide, index) => `
+              <button
+                type="button"
+                class="slide-chip ${index === state.slideIndex ? "is-active" : ""}"
+                data-action="jump-slide"
+                data-slide-index="${index}"
+                ${state.phase === "explaining" || state.phase === "summarizing" ? "" : "disabled"}
+              >
+                ${index + 1}. ${slide.title}
+              </button>
+            `,
+          )
+          .join("")}
+      </div>
+      <div class="slide-panel__footer">
+        <p class="slide-panel__hint">${isExplaining ? "语音会按页自动推进幻灯片，讲完后直接进入交互看板。" : "先开始课堂，再按步骤推进。"}</p>
+        ${
+          state.phase === "explaining" && !voiceReady
+            ? `<button class="primary-button" type="button" data-action="next-slide">手动下一页</button>`
+            : `<span class="ghost-pill">语音播放时幻灯片会自动同步</span>`
+        }
+      </div>
+    </article>
+  `;
+}
+
+function renderBoardPanel(lesson) {
+  const interaction = lesson.interaction;
+  const totalCells = interaction.rows * interaction.columns;
+  const boardSolved = isBoardSolved(state.selectedCells, interaction.targetCount);
+  const cells = Array.from({ length: totalCells }, (_, index) => {
+    const selected = state.selectedCells.includes(index);
+    return `
+      <button
+        type="button"
+        class="board-cell ${selected ? "is-selected" : ""}"
+        data-cell-index="${index}"
+        ${state.phase !== "interacting" ? "disabled" : ""}
+        aria-pressed="${selected ? "true" : "false"}"
+        aria-label="方格 ${index + 1}"
+      >${selected ? "✓" : getBoardCellLabel(interaction, index)}</button>
+    `;
+  }).join("");
+
+  return `
+    <article class="panel board-panel ${state.phase === "interacting" ? "is-live" : ""}">
+      <div class="panel__header">
+        <div>
+          <p class="eyebrow">交互看板</p>
+          <h3>${interaction.label}</h3>
+        </div>
+        <span class="status-pill">${getSelectedCellsCount()} / ${interaction.targetCount}</span>
+      </div>
+      <p class="board-panel__prompt">${interaction.prompt}</p>
+      <div
+        class="board-grid board-grid--${interaction.kind}"
+        style="grid-template-columns: repeat(${interaction.columns}, minmax(0, 1fr)); grid-template-rows: repeat(${interaction.rows}, minmax(46px, 1fr));"
+      >
+        ${cells}
+      </div>
+      <p class="board-panel__hint">${interaction.hint}</p>
+      <div class="board-panel__footer">
+        <div class="board-panel__progress ${boardSolved ? "is-complete" : ""}">
+          ${boardSolved ? "看板已完成" : "继续点亮格子，帮助理解这一个知识点。"}
+        </div>
+        <button
+          class="primary-button"
+          type="button"
+          data-action="enter-quiz"
+          ${state.phase === "interacting" && boardSolved ? "" : "disabled"}
+        >
+          进入测验
+        </button>
+      </div>
+    </article>
+  `;
+}
+
+function renderQuizPanel(lesson, pkg) {
+  const feedback = state.lastQuizResult ? state.lastQuizResult.feedback : "选择一个答案，提交后马上看结果。";
+
+  return `
+    <article class="panel quiz-panel ${state.phase === "quizzing" || state.phase === "correcting" ? "is-live" : ""}">
+      <div class="panel__header">
+        <div>
+          <p class="eyebrow">随堂测验</p>
+          <h3>检查一下是否真的听懂了</h3>
+        </div>
+        <span class="status-pill">${lesson.quiz.options.length} 选 1</span>
+      </div>
+      <p class="quiz-panel__question">${lesson.quiz.question}</p>
+      <div class="quiz-options">
+        ${lesson.quiz.options
+          .map(
+            (option, index) => `
+              <button
+                type="button"
+                class="quiz-option ${state.selectedQuizIndex === index ? "is-selected" : ""}"
+                data-answer-index="${index}"
+                ${state.phase === "quizzing" || state.phase === "correcting" ? "" : "disabled"}
+              >
+                <span class="quiz-option__index">${index + 1}</span>
+                <span class="quiz-option__text">${option}</span>
+              </button>
+            `,
+          )
+          .join("")}
+      </div>
+      <div class="quiz-panel__feedback ${state.lastQuizResult?.correct ? "is-correct" : ""}">
+        ${feedback}
+      </div>
+      <div class="quiz-panel__footer">
+        ${
+          state.phase === "quizzing"
+            ? `<button class="primary-button" type="button" data-action="submit-quiz">提交答案</button>`
+            : ""
+        }
+        ${
+          state.phase === "correcting"
+            ? `<button class="secondary-button" type="button" data-action="retry-quiz">再看一遍再试</button>`
+            : ""
+        }
+      </div>
+      <p class="quiz-panel__meta">
+        错题后会回到讲解逻辑，不会直接跳过当前知识点。
+      </p>
+    </article>
+  `;
+}
+
+function renderSummaryPanel(lesson, pkg) {
+  const result = state.lastQuizResult;
+  const mastery = summarizeLessonOutcome({
+    quizAttempt: state.quizAttempt,
+    correct: Boolean(result?.correct),
+  });
+  const nextLesson = lessons[state.lessonIndex + 1];
+  const nextLabel =
+    state.phase === "summarizing"
+      ? nextLesson
+        ? "进入下一课"
+        : "完成课程"
+      : "重新开始";
+
+  return `
+    <article class="panel summary-panel ${state.phase === "summarizing" || state.phase === "completed" ? "is-live" : ""}">
+      <div class="panel__header">
+        <div>
+          <p class="eyebrow">课堂总结</p>
+          <h3>${lesson.title}</h3>
+        </div>
+        <span class="status-pill">${mastery}</span>
+      </div>
+      <div class="summary-card">
+        <p class="summary-card__text">${lesson.summary}</p>
+        <p class="summary-card__hint">${lesson.masteryHint}</p>
+        <div class="summary-card__metric">
+          <span>当前反馈</span>
+          <strong>${result ? result.feedback : lesson.nextPreview}</strong>
+        </div>
+        <div class="summary-card__metric">
+          <span>学习状态</span>
+          <strong>${mastery}</strong>
+        </div>
+        <div class="summary-card__metric">
+          <span>下一步</span>
+          <strong>${nextLesson ? nextLesson.title : "全部课程已完成"}</strong>
+        </div>
+      </div>
+      <div class="summary-panel__footer">
+        ${
+          state.phase === "summarizing"
+            ? `<button class="primary-button" type="button" data-action="next-lesson">${nextLabel}</button>`
+            : state.phase === "completed"
+              ? `<button class="primary-button" type="button" data-action="restart">${nextLabel}</button>`
+              : `<span class="ghost-pill">${pkg.nextPreview}</span>`
+        }
+      </div>
+    </article>
+  `;
+}
+
+function renderClassroomStage(lesson, pkg) {
+  return `
+    <section class="classroom-stage">
+      <div class="classroom-stage__primary">
+        ${renderTeacherPanel(lesson, pkg)}
+        ${renderSlidePanel(lesson, pkg)}
+        ${renderBoardPanel(lesson)}
+      </div>
+      <div class="classroom-stage__secondary">
+        ${renderQuizPanel(lesson, pkg)}
+        ${renderSummaryPanel(lesson, pkg)}
+      </div>
+    </section>
+  `;
+}
+
+function render() {
+  const lesson = getCurrentLesson();
+  const pkg = buildLessonPackage(lesson);
+
+  root.innerHTML = `
+    <main class="app-shell classroom-app">
+      ${renderHero(lesson)}
+      ${state.phase === "idle" ? renderEntryCard(lesson) : ""}
+      ${state.phase !== "idle" ? renderClassroomStage(lesson, pkg) : ""}
+    </main>
+  `;
+}
+
+function handleClick(event) {
+  const target = event.target;
+  if (!(target instanceof HTMLElement)) {
+    return;
+  }
+
+  const actionTarget = target.closest("[data-action]");
+  if (actionTarget instanceof HTMLElement) {
+    const action = actionTarget.dataset.action;
+    const lesson = getCurrentLesson();
+    const pkg = buildLessonPackage(lesson);
+
+    if (action === "start") {
+      updateState((current) => advanceFlow(current, { type: "start" }));
+      return;
+    }
+
+    if (action === "open-explanation") {
+      const nextState = advanceFlow(state, { type: "open-explanation" });
+      setState(nextState);
+      if (voice.supported) {
+        void voice.replay(pkg.narrationTimeline, lesson.id);
+      } else {
+        setState({
+          ...state,
+          voiceStatus: "unavailable",
+          voiceBackend: "browser",
+        });
+      }
+      return;
+    }
+
+    if (action === "next-slide") {
+      const isLastSlide = state.slideIndex >= pkg.slides.length - 1;
+      if (!isLastSlide) {
+        setState({
+          ...state,
+          slideIndex: state.slideIndex + 1,
+        });
+        return;
+      }
+
+      updateState((current) =>
+        advanceFlow(current, {
+          type: "next-slide",
+          isLastSlide: true,
+          slideCount: pkg.slides.length,
+        }),
+      );
+      return;
+    }
+
+    if (action === "pause-voice") {
+      voice.pause();
+      return;
+    }
+
+    if (action === "resume-voice") {
+      voice.resume();
+      return;
+    }
+
+    if (action === "replay-voice") {
+      if (!voice.supported) {
+        setState({
+          ...state,
+          voiceStatus: "unavailable",
+          voiceBackend: "browser",
+        });
+        return;
+      }
+      setState({
+        ...state,
+        voiceLineIndex: -1,
+        voiceStatus: "idle",
+        voiceBackend: voice.backend,
+        voiceError: "",
+      });
+      void voice.replay(pkg.narrationTimeline, lesson.id);
+      return;
+    }
+
+    if (action === "enter-quiz") {
+      const boardSolved = isBoardSolved(state.selectedCells, lesson.interaction.targetCount);
+      voice.cancel();
+      updateState((current) =>
+        advanceFlow(current, {
+          type: "enter-quiz",
+          boardSolved,
+        }),
+      );
+      return;
+    }
+
+    if (action === "submit-quiz") {
+      const result = evaluateQuizSelection(lesson.quiz, state.selectedQuizIndex);
+      voice.cancel();
+      updateState((current) =>
+        advanceFlow(current, {
+          type: "submit-quiz",
+          correct: result.correct,
+          result,
+        }),
+      );
+      return;
+    }
+
+    if (action === "retry-quiz") {
+      updateState((current) =>
+        advanceFlow(current, {
+          type: "retry-quiz",
+        }),
+      );
+      return;
+    }
+
+    if (action === "next-lesson") {
+      const hasNextLesson = state.lessonIndex < getLessonCount() - 1;
+      voice.cancel();
+      updateState((current) =>
+        advanceFlow(current, {
+          type: "next-lesson",
+          hasNextLesson,
+        }),
+      );
+      return;
+    }
+
+    if (action === "restart") {
+      voice.cancel();
+      updateState((current) =>
+        advanceFlow(current, {
+          type: "restart",
+        }),
+      );
+      return;
+    }
+
+    if (action === "jump-slide") {
+      const slideIndex = Number(actionTarget.dataset.slideIndex || 0);
+      if (state.phase !== "idle") {
+        if (voice.isSpeaking) {
+          voice.pause();
+        }
+        setState({
+          ...state,
+          slideIndex,
+        });
+      }
+    }
+  }
+
+  const cellTarget = target.closest("[data-cell-index]");
+  if (cellTarget instanceof HTMLElement && state.phase === "interacting") {
+    const cellIndex = Number(cellTarget.dataset.cellIndex);
+    setState({
+      ...state,
+      selectedCells: toggleCellSelection(state.selectedCells, cellIndex),
+    });
+    return;
+  }
+
+  const answerTarget = target.closest("[data-answer-index]");
+  if (answerTarget instanceof HTMLElement && state.phase !== "completed") {
+    const answerIndex = Number(answerTarget.dataset.answerIndex);
+    setState({
+      ...state,
+      selectedQuizIndex: answerIndex,
+    });
+  }
+}
+
+root.addEventListener("click", handleClick);
+
+window.addEventListener("beforeunload", () => {
+  voice.destroy();
+});
+
+render();
+void warmNarrationLibrary();

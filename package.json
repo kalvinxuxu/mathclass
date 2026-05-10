@@ -1,0 +1,12 @@
+{
+  "name": "math-classroom",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "node server.mjs",
+    "start": "node server.mjs",
+    "build": "node scripts/build.mjs",
+    "test": "node scripts/smoke.mjs && node --test tests/classroom.test.mjs tests/quiz.test.mjs tests/tts.test.mjs"
+  }
+}

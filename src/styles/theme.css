@@ -1,0 +1,20 @@
+:root {
+  color-scheme: dark;
+  --bg: #081321;
+  --bg-elevated: #0f1b2d;
+  --panel: #11213a;
+  --panel-soft: #152847;
+  --text: #f5f7fb;
+  --muted: #9eb0d0;
+  --border: rgba(255, 255, 255, 0.1);
+  --accent: #6ad7ff;
+  --accent-2: #ffd166;
+  --success: #75e0a6;
+  --danger: #ff7aa2;
+  font-family:
+    "Avenir Next",
+    "PingFang SC",
+    "Hiragino Sans GB",
+    "Microsoft YaHei",
+    sans-serif;
+}
