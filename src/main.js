@@ -14,6 +14,7 @@ import { evaluateQuizSelection } from "./utils/quiz.js";
 import { createNarrationPlayer } from "./utils/speech.js";
 
 const root = document.getElementById("root");
+const isTeacherMode = new URL(window.location.href).searchParams.get("mode") === "teacher";
 
 if (!root) {
   throw new Error("Root element not found");
@@ -491,7 +492,7 @@ function render() {
   const pkg = buildLessonPackage(lesson);
 
   root.innerHTML = `
-    <main class="app-shell classroom-app">
+    <main class="app-shell classroom-app" data-mode="${isTeacherMode ? "teacher" : "student"}">
       ${renderHero(lesson)}
       ${state.phase === "idle" ? renderEntryCard(lesson) : ""}
       ${state.phase !== "idle" ? renderClassroomStage(lesson, pkg) : ""}

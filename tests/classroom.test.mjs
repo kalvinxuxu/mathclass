@@ -9,6 +9,7 @@ import {
   getPhaseLabel,
   getVoiceStatusLabel,
   isBoardSolved,
+  setBoardTemplateOverride,
   summarizeLessonOutcome,
   toggleCellSelection,
 } from "../src/utils/classroom.js";
@@ -72,4 +73,25 @@ test("voice status labels stay human readable", () => {
   assert.equal(getVoiceStatusLabel("speaking", "browser"), "浏览器语音讲解中");
   assert.equal(getVoiceStatusLabel("buffering"), "语音准备中");
   assert.equal(getVoiceStatusLabel("unavailable"), "浏览器不支持语音");
+});
+
+test("setBoardTemplateOverride marks the board as manual", () => {
+  const state = createClassroomState();
+  const next = setBoardTemplateOverride(state, "number-line");
+
+  assert.equal(next.boardTemplateOverride, "number-line");
+  assert.equal(next.boardTemplateSource, "manual");
+});
+
+test("next-lesson clears the board override for the new lesson", () => {
+  const state = {
+    ...createClassroomState(),
+    boardTemplateOverride: "problem-map",
+    boardTemplateSource: "manual",
+  };
+
+  const next = advanceFlow(state, { type: "next-lesson", hasNextLesson: true });
+
+  assert.equal(next.boardTemplateOverride, "");
+  assert.equal(next.boardTemplateSource, "auto");
 });

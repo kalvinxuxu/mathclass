@@ -9,10 +9,20 @@ export function createClassroomState() {
     lastQuizResult: null,
     lessonResults: [],
     completedLessons: [],
+    boardTemplateOverride: "",
+    boardTemplateSource: "auto",
     voiceStatus: "idle",
     voiceBackend: "server",
     voiceLineIndex: -1,
     voiceError: "",
+  };
+}
+
+export function setBoardTemplateOverride(state, templateKey) {
+  return {
+    ...state,
+    boardTemplateOverride: templateKey || "",
+    boardTemplateSource: templateKey ? "manual" : "auto",
   };
 }
 
@@ -165,19 +175,23 @@ export function advanceFlow(state, event) {
             ...state,
             phase: "introducing",
             lessonIndex: state.lessonIndex + 1,
-          slideIndex: 0,
-          selectedCells: [],
-          selectedQuizIndex: null,
-          quizAttempt: 0,
-          lastQuizResult: null,
-          voiceStatus: "idle",
-          voiceBackend: state.voiceBackend || "server",
-          voiceLineIndex: -1,
-          voiceError: "",
-        }
+            slideIndex: 0,
+            selectedCells: [],
+            selectedQuizIndex: null,
+            quizAttempt: 0,
+            lastQuizResult: null,
+            boardTemplateOverride: "",
+            boardTemplateSource: "auto",
+            voiceStatus: "idle",
+            voiceBackend: state.voiceBackend || "server",
+            voiceLineIndex: -1,
+            voiceError: "",
+          }
         : {
             ...state,
             phase: "completed",
+            boardTemplateOverride: "",
+            boardTemplateSource: "auto",
             voiceStatus: "finished",
           };
     case "restart":
