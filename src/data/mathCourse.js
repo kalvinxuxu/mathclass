@@ -1,3 +1,7 @@
+import { createInteractionConfig } from "../utils/interactionBoard.js";
+
+const interaction = (config) => createInteractionConfig(config);
+
 export const lessons = [
   {
     id: "fractions-meaning",
@@ -28,15 +32,17 @@ export const lessons = [
         note: "分数一定和“平均分”有关。",
       },
     ],
-    interaction: {
+    interaction: interaction({
       kind: "fraction-bar",
+      templateKey: "fraction-bar",
+      templateOptions: ["fraction-bar", "number-line", "general-board"],
       rows: 1,
       columns: 8,
       targetCount: 3,
       prompt: "点亮 3 个格子，表示 3/8。",
       hint: "从左到右点击格子，更容易看清“部分 / 整体”。",
       label: "3/8",
-    },
+    }),
     quiz: {
       question: "把 8 等份中的 3 份写成分数是多少？",
       options: ["3/8", "8/3", "5/8", "3/5"],
@@ -77,8 +83,10 @@ export const lessons = [
         note: "小数和分数可以互相理解。",
       },
     ],
-    interaction: {
+    interaction: interaction({
       kind: "number-line",
+      templateKey: "number-line",
+      templateOptions: ["number-line", "fraction-bar", "general-board"],
       rows: 1,
       columns: 10,
       targetCount: 4,
@@ -86,7 +94,7 @@ export const lessons = [
       hint: "每一个刻度代表 0.1。",
       label: "0.4",
       cellLabels: ["0", "0.1", "0.2", "0.3", "0.4", "0.5", "0.6", "0.7", "0.8", "0.9"],
-    },
+    }),
     quiz: {
       question: "0.4 表示几个十分之一？",
       options: ["4 个", "10 个", "40 个", "0 个"],
@@ -127,15 +135,17 @@ export const lessons = [
         note: "面积单位和长度单位不一样。",
       },
     ],
-    interaction: {
+    interaction: interaction({
       kind: "area-grid",
+      templateKey: "area-split",
+      templateOptions: ["area-split", "general-board"],
       rows: 3,
       columns: 4,
       targetCount: 12,
       prompt: "点亮 3 行 4 列的单位方格，看看面积有多大。",
       hint: "面积就是单位方格的总数。",
       label: "3 × 4 = 12",
-    },
+    }),
     quiz: {
       question: "长 5 厘米、宽 3 厘米的长方形面积是多少？",
       options: ["8 平方厘米", "15 平方厘米", "35 平方厘米", "10 平方厘米"],
@@ -176,8 +186,10 @@ export const lessons = [
         note: "答案要能回到题目中去。",
       },
     ],
-    interaction: {
+    interaction: interaction({
       kind: "problem-map",
+      templateKey: "problem-map",
+      templateOptions: ["problem-map", "general-board"],
       rows: 2,
       columns: 2,
       targetCount: 4,
@@ -185,7 +197,7 @@ export const lessons = [
       hint: "应用题的关键是一步一步拆开。",
       label: "两步解题",
       cellLabels: ["读题", "找条件", "列算式", "检查"],
-    },
+    }),
     quiz: {
       question: "一盒彩笔 8 元，买 3 盒要多少钱？",
       options: ["24 元", "11 元", "18 元", "21 元"],
