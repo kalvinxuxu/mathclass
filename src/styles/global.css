@@ -464,6 +464,188 @@ input {
   color: #dff7e9;
 }
 
+.board-panel__header-meta {
+  display: grid;
+  justify-items: end;
+  gap: 6px;
+}
+
+.board-panel__template {
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+.board-panel__toolbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 12px 0 14px;
+  padding: 10px 12px;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.board-panel__toolbar-label,
+.board-panel__toolbar-state {
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+.board-template-chips {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.template-chip {
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text);
+  padding: 8px 12px;
+  cursor: pointer;
+  transition:
+    transform 140ms ease,
+    border-color 140ms ease,
+    background-color 140ms ease;
+}
+
+.template-chip:hover:not(:disabled) {
+  transform: translateY(-1px);
+  border-color: rgba(106, 215, 255, 0.3);
+}
+
+.template-chip.is-active {
+  border-color: rgba(255, 209, 102, 0.34);
+  background: rgba(255, 209, 102, 0.12);
+}
+
+.board-panel__template-container {
+  padding: 14px;
+  border-radius: 20px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background:
+    linear-gradient(180deg, rgba(13, 22, 38, 0.96), rgba(9, 16, 29, 0.96)),
+    radial-gradient(circle at top left, rgba(106, 215, 255, 0.06), transparent 22%);
+}
+
+.interaction-board {
+  display: grid;
+  gap: 8px;
+}
+
+.interaction-board__meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: center;
+  margin-bottom: 12px;
+  color: var(--muted);
+  font-size: 0.84rem;
+}
+
+.board-track {
+  display: grid;
+  gap: 8px;
+}
+
+.board-track--number-line {
+  grid-template-columns: repeat(var(--board-columns), minmax(0, 1fr));
+  align-items: end;
+  padding-top: 8px;
+}
+
+.board-track--fraction-bar {
+  grid-template-columns: repeat(var(--board-columns), minmax(0, 1fr));
+}
+
+.board-cell--number-line,
+.board-cell--fraction-bar,
+.board-cell--problem-map {
+  min-height: 68px;
+}
+
+.board-cell--number-line {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  justify-content: center;
+}
+
+.board-cell__mark {
+  width: 2px;
+  height: 18px;
+  border-radius: 999px;
+  background: rgba(219, 234, 254, 0.7);
+}
+
+.board-cell__label {
+  line-height: 1.2;
+  text-align: center;
+}
+
+.board-cell__fraction {
+  color: var(--muted);
+  font-size: 0.78rem;
+  line-height: 1;
+}
+
+.board-cell--fraction-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  justify-content: center;
+  border-radius: 12px;
+}
+
+.board-cell--fraction-bar.is-selected {
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.06) inset;
+}
+
+.board-cell--area-split {
+  min-height: 54px;
+}
+
+.interaction-board--area-split .board-grid {
+  gap: 10px;
+}
+
+.interaction-board--problem-map {
+  gap: 12px;
+}
+
+.problem-map {
+  display: grid;
+  gap: 10px;
+}
+
+.problem-map__arrow {
+  color: rgba(184, 240, 255, 0.82);
+  display: grid;
+  place-items: center;
+  font-size: 1rem;
+}
+
+.board-cell--problem-map {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 10px;
+  justify-items: start;
+  align-items: center;
+  padding: 14px;
+  text-align: left;
+}
+
+.board-cell--problem-map .board-cell__label {
+  justify-self: start;
+}
+
+.board-cell--problem-map .board-cell__fraction {
+  justify-self: start;
+}
+
 .quiz-options {
   display: grid;
   gap: 10px;

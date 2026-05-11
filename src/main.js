@@ -6,10 +6,15 @@ import {
   getPhaseLabel,
   getVoiceStatusLabel,
   isBoardSolved,
+  setBoardTemplateOverride,
   summarizeLessonOutcome,
   toggleCellSelection,
   createClassroomState,
 } from "./utils/classroom.js";
+import {
+  getInteractionTemplateLabel,
+  resolveInteractionTemplate,
+} from "./utils/interactionBoard.js";
 import { evaluateQuizSelection } from "./utils/quiz.js";
 import { createNarrationPlayer } from "./utils/speech.js";
 
@@ -104,6 +109,177 @@ function getBoardCellLabel(interaction, index) {
   }
 
   return `${index + 1}`;
+}
+
+function getBoardCellAriaLabel(interaction, templateKey, index) {
+  if (Array.isArray(interaction.cellLabels) && interaction.cellLabels[index]) {
+    return interaction.cellLabels[index];
+  }
+
+  const labels = {
+    "number-line": "刻度",
+    "fraction-bar": "份",
+    "area-split": "方格",
+    "problem-map": "步骤",
+    "general-board": "方格",
+  };
+
+  return `${labels[templateKey] || "方格"} ${index + 1}`;
+}
+
+function renderBoardToolbar(boardConfig) {
+  if (!isTeacherMode || !boardConfig.teacherOverrideAllowed) {
+    return "";
+  }
+
+  const isAutoMode = state.boardTemplateSource === "auto";
+  const options = [
+    ["", "自动"],
+    ...boardConfig.templateOptions.map((templateKey) => [
+      templateKey,
+      getInteractionTemplateLabel(templateKey),
+    ]),
+  ];
+
+  return `
+    <div class="board-panel__toolbar" aria-label="看板模板切换">
+      <span class="board-panel__toolbar-label">模板</span>
+      <div class="board-template-chips">
+        ${options
+            .map(
+              ([templateKey, label]) => `
+                <button
+                  type="button"
+                  class="template-chip ${templateKey === "" ? (isAutoMode ? "is-active" : "") : (!isAutoMode && templateKey === boardConfig.templateKey ? "is-active" : "")}"
+                  data-action="set-board-template"
+                  data-template-key="${templateKey}"
+                >
+                  ${label}
+                </button>
+            `,
+          )
+          .join("")}
+      </div>
+      <span class="board-panel__toolbar-state">${state.boardTemplateSource === "manual" ? "手动" : "自动"}</span>
+    </div>
+  `;
+}
+
+function renderBoardCell(interaction, templateKey, index, extraClass = "") {
+  const selected = state.selectedCells.includes(index);
+  const cellLabel = getBoardCellLabel(interaction, index);
+  const content =
+    templateKey === "number-line"
+      ? `
+        <span class="board-cell__mark"></span>
+        <span class="board-cell__label">${cellLabel}</span>
+      `
+      : templateKey === "fraction-bar"
+        ? `
+          <span class="board-cell__label">${index + 1}</span>
+          <span class="board-cell__fraction">${selected ? "已点亮" : "点亮这份"}</span>
+        `
+        : templateKey === "area-split"
+          ? `
+            <span class="board-cell__label">${cellLabel}</span>
+            <span class="board-cell__fraction">${selected ? "已覆盖" : "单位面积"}</span>
+          `
+          : templateKey === "problem-map"
+            ? `
+              <span class="board-cell__label">${cellLabel}</span>
+              <span class="board-cell__fraction">步骤 ${index + 1}</span>
+            `
+            : `
+              ${selected ? "✓" : cellLabel}
+            `;
+
+  return `
+    <button
+      type="button"
+      class="board-cell ${extraClass} ${selected ? "is-selected" : ""}"
+      data-cell-index="${index}"
+      ${state.phase !== "interacting" ? "disabled" : ""}
+      aria-pressed="${selected ? "true" : "false"}"
+      aria-label="${getBoardCellAriaLabel(interaction, templateKey, index)}"
+    >
+      ${content}
+    </button>
+  `;
+}
+
+function renderBoardGrid(interaction, templateKey) {
+  const totalCells = interaction.rows * interaction.columns;
+  const cells = Array.from({ length: totalCells }, (_, index) =>
+    renderBoardCell(interaction, templateKey, index, `board-cell--${templateKey}`),
+  ).join("");
+
+  return `
+    <div
+      class="interaction-board board-grid interaction-board--${templateKey}"
+      style="grid-template-columns: repeat(${interaction.columns}, minmax(0, 1fr)); grid-template-rows: repeat(${interaction.rows}, minmax(46px, 1fr));"
+    >
+      ${cells}
+    </div>
+  `;
+}
+
+function renderBoardBody(boardConfig) {
+  const { interaction, templateKey } = boardConfig;
+  const totalCells = interaction.rows * interaction.columns;
+
+  if (templateKey === "number-line") {
+    return `
+      <div class="interaction-board interaction-board--number-line">
+        <div class="board-track board-track--number-line" style="--board-columns: ${interaction.columns};">
+          ${Array.from({ length: totalCells }, (_, index) => renderBoardCell(interaction, templateKey, index, "board-cell--number-line")).join("")}
+        </div>
+      </div>
+    `;
+  }
+
+  if (templateKey === "fraction-bar") {
+    return `
+      <div class="interaction-board interaction-board--fraction-bar">
+        <div class="board-track board-track--fraction-bar" style="--board-columns: ${interaction.columns};">
+          ${Array.from({ length: totalCells }, (_, index) => renderBoardCell(interaction, templateKey, index, "board-cell--fraction-bar")).join("")}
+        </div>
+      </div>
+    `;
+  }
+
+  if (templateKey === "area-split") {
+    return `
+      <div class="interaction-board interaction-board--area-split">
+        <div class="interaction-board__meta">
+          <span>${interaction.rows} 行</span>
+          <span>${interaction.columns} 列</span>
+        </div>
+        ${renderBoardGrid(interaction, templateKey)}
+      </div>
+    `;
+  }
+
+  if (templateKey === "problem-map") {
+    return `
+      <div class="interaction-board interaction-board--problem-map">
+        <div class="problem-map">
+          ${Array.from({ length: totalCells }, (_, index) => {
+            const connector = index < totalCells - 1 ? `<div class="problem-map__arrow">↓</div>` : "";
+            return `
+              ${renderBoardCell(interaction, templateKey, index, "board-cell--problem-map")}
+              ${connector}
+            `;
+          }).join("")}
+        </div>
+      </div>
+    `;
+  }
+
+  return `
+    <div class="interaction-board interaction-board--general-board">
+      ${renderBoardGrid(interaction, templateKey)}
+    </div>
+  `;
 }
 
 function getWarmStateLabel(status) {
@@ -316,38 +492,28 @@ function renderSlidePanel(lesson, pkg) {
 }
 
 function renderBoardPanel(lesson) {
-  const interaction = lesson.interaction;
+  const boardConfig = resolveInteractionTemplate(lesson, state.boardTemplateOverride);
+  const { interaction, templateKey, template } = boardConfig;
   const totalCells = interaction.rows * interaction.columns;
   const boardSolved = isBoardSolved(state.selectedCells, interaction.targetCount);
-  const cells = Array.from({ length: totalCells }, (_, index) => {
-    const selected = state.selectedCells.includes(index);
-    return `
-      <button
-        type="button"
-        class="board-cell ${selected ? "is-selected" : ""}"
-        data-cell-index="${index}"
-        ${state.phase !== "interacting" ? "disabled" : ""}
-        aria-pressed="${selected ? "true" : "false"}"
-        aria-label="方格 ${index + 1}"
-      >${selected ? "✓" : getBoardCellLabel(interaction, index)}</button>
-    `;
-  }).join("");
+  const toolbar = renderBoardToolbar(boardConfig);
 
   return `
-    <article class="panel board-panel ${state.phase === "interacting" ? "is-live" : ""}">
+    <article class="panel board-panel board-panel--${templateKey} ${state.phase === "interacting" ? "is-live" : ""}">
       <div class="panel__header">
         <div>
           <p class="eyebrow">交互看板</p>
-          <h3>${interaction.label}</h3>
+          <h3>${template.label}</h3>
         </div>
-        <span class="status-pill">${getSelectedCellsCount()} / ${interaction.targetCount}</span>
+        <div class="board-panel__header-meta">
+          <span class="status-pill">${getSelectedCellsCount()} / ${interaction.targetCount}</span>
+          <span class="board-panel__template">${getInteractionTemplateLabel(templateKey)}</span>
+        </div>
       </div>
       <p class="board-panel__prompt">${interaction.prompt}</p>
-      <div
-        class="board-grid board-grid--${interaction.kind}"
-        style="grid-template-columns: repeat(${interaction.columns}, minmax(0, 1fr)); grid-template-rows: repeat(${interaction.rows}, minmax(46px, 1fr));"
-      >
-        ${cells}
+      ${toolbar}
+      <div class="board-panel__template-container">
+        ${renderBoardBody(boardConfig)}
       </div>
       <p class="board-panel__hint">${interaction.hint}</p>
       <div class="board-panel__footer">
@@ -579,6 +745,13 @@ function handleClick(event) {
         voiceError: "",
       });
       void voice.replay(pkg.narrationTimeline, lesson.id);
+      return;
+    }
+
+    if (action === "set-board-template") {
+      updateState((current) =>
+        setBoardTemplateOverride(current, actionTarget.dataset.templateKey || ""),
+      );
       return;
     }
 
