@@ -907,7 +907,46 @@ function renderCurrentPhase(lesson, pkg) {
 }
 
 function renderAISpeakingPhase(lesson, pkg) {
-  return `<div class="phase-container phase-container--ai"><div class="phase-content"><h2>AI 讲解</h2></div></div>`;
+  const currentSlide = pkg.slides[state.slideIndex] || pkg.slides[0];
+  const isSpeaking = state.voiceStatus === "speaking" || state.voiceStatus === "buffering";
+
+  return `
+    <div class="phase-container phase-container--ai">
+      <div class="phase-content">
+        <div class="ai-avatar ${isSpeaking ? 'ai-avatar--speaking' : ''}">
+          <span class="ai-avatar__icon">👩‍🏫</span>
+          ${isSpeaking ? `
+            <div class="ai-wave">
+              <div class="ai-wave__bar"></div>
+              <div class="ai-wave__bar"></div>
+              <div class="ai-wave__bar"></div>
+              <div class="ai-wave__bar"></div>
+              <div class="ai-wave__bar"></div>
+            </div>
+          ` : ""}
+        </div>
+
+        <div class="ai-title">${lesson.title}</div>
+
+        <div class="ai-text">
+          ${currentSlide.body}
+        </div>
+
+        ${currentSlide.note ? `
+          <div class="ai-note">📝 ${currentSlide.note}</div>
+        ` : ""}
+      </div>
+
+      <div class="phase-actions">
+        <button class="btn btn--secondary" data-action="skip-ai">
+          跳过讲解
+        </button>
+        <button class="btn btn--primary" data-action="continue-ai">
+          ${isSpeaking ? "继续" : "开始讲解"}
+        </button>
+      </div>
+    </div>
+  `;
 }
 
 function renderInteractPhase(lesson, pkg) {
@@ -1189,6 +1228,30 @@ function handleClick(event) {
           pointsEl.style.display = isHidden ? "" : "none";
           toggleEl.textContent = isHidden ? "▼" : "▶";
         }
+      }
+      return;
+    }
+
+    if (action === "skip-ai") {
+      voice.cancel();
+      updateState((current) =>
+        advanceFlow(current, { type: "open-explanation" })
+      );
+      return;
+    }
+
+    if (action === "continue-ai") {
+      const lesson = getCurrentLesson();
+      const pkg = buildLessonPackage(lesson);
+      if (voice.supported) {
+        void voice.replay(pkg.narrationTimeline, lesson.id);
+      } else {
+        setState({
+          ...state,
+          voiceStatus: "unavailable",
+          voiceBackend: "browser",
+          phase: "interacting",
+        });
       }
       return;
     }
