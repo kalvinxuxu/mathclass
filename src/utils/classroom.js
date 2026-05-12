@@ -5,6 +5,7 @@ export function createClassroomState() {
     slideIndex: 0,
     selectedCells: [],
     selectedQuizIndex: null,
+    quizStepIndex: 0,
     quizAttempt: 0,
     lastQuizResult: null,
     lessonResults: [],
@@ -15,6 +16,8 @@ export function createClassroomState() {
     voiceBackend: "server",
     voiceLineIndex: -1,
     voiceError: "",
+    correctionStepIndex: 0,
+    guideQuestions: [],
   };
 }
 
@@ -32,6 +35,8 @@ export function buildLessonPackage(lesson) {
     title: slide.title,
     text: lesson.narration[index] || slide.body,
   }));
+  const quizChain = Array.isArray(lesson.quizChain) ? lesson.quizChain : [];
+  const firstQuiz = quizChain[0];
 
   return {
     ...lesson,
@@ -40,6 +45,13 @@ export function buildLessonPackage(lesson) {
       ...slide,
       order: index + 1,
     })),
+    quizChain,
+    quiz: firstQuiz
+      ? {
+          ...firstQuiz,
+          question: firstQuiz.prompt,
+        }
+      : lesson.quiz,
     narrationTimeline,
   };
 }
@@ -108,6 +120,12 @@ export function advanceFlow(state, event) {
         ...createClassroomState(),
         phase: "introducing",
       };
+    case "start-from-lesson":
+      return {
+        ...createClassroomState(),
+        lessonIndex: event.lessonIndex ?? 0,
+        phase: "introducing",
+      };
     case "open-explanation":
       return {
         ...state,
@@ -137,20 +155,32 @@ export function advanceFlow(state, event) {
       return {
         ...state,
         phase: "quizzing",
+        quizStepIndex: 0,
+        selectedQuizIndex: null,
+        lastQuizResult: null,
       };
-    case "submit-quiz":
+    case "submit-quiz": {
+      const nextAttempt = state.quizAttempt + 1;
+      if (event.correct && event.hasMoreQuizQuestions) {
+        return {
+          ...state,
+          quizAttempt: nextAttempt,
+          lastQuizResult: event.result,
+        };
+      }
+
       return event.correct
         ? {
             ...state,
             phase: "summarizing",
-            quizAttempt: state.quizAttempt + 1,
+            quizAttempt: nextAttempt,
             lastQuizResult: event.result,
             lessonResults: [
               ...state.lessonResults,
               {
                 lessonIndex: state.lessonIndex,
                 correct: true,
-                quizAttempt: state.quizAttempt + 1,
+                quizAttempt: nextAttempt,
               },
             ],
             completedLessons: state.completedLessons.includes(state.lessonIndex)
@@ -160,14 +190,62 @@ export function advanceFlow(state, event) {
         : {
             ...state,
             phase: "correcting",
-            quizAttempt: state.quizAttempt + 1,
+            quizAttempt: nextAttempt,
             lastQuizResult: event.result,
           };
+    }
+    case "set-guide-questions":
+      return {
+        ...state,
+        guideQuestions: event.guideQuestions,
+        correctionStepIndex: 0,
+      };
+    case "submit-guide": {
+      const result = event.result;
+      if (result.correct) {
+        if (state.correctionStepIndex >= state.guideQuestions.length - 1) {
+          return {
+            ...state,
+            phase: "quizzing",
+            selectedQuizIndex: null,
+            correctionStepIndex: 0,
+            guideQuestions: [],
+            lastQuizResult: null,
+          };
+        }
+        return {
+          ...state,
+          correctionStepIndex: state.correctionStepIndex + 1,
+          selectedQuizIndex: null,
+          lastQuizResult: result,
+        };
+      }
+      return {
+        ...state,
+        selectedQuizIndex: null,
+        lastQuizResult: result,
+      };
+    }
     case "retry-quiz":
       return {
         ...state,
         phase: "quizzing",
         selectedQuizIndex: null,
+      };
+    case "next-quiz-question":
+      if (state.quizStepIndex >= event.quizLength - 1) {
+        return {
+          ...state,
+          phase: "summarizing",
+          selectedQuizIndex: null,
+          lastQuizResult: null,
+        };
+      }
+      return {
+        ...state,
+        quizStepIndex: state.quizStepIndex + 1,
+        selectedQuizIndex: null,
+        lastQuizResult: null,
       };
     case "next-lesson":
       return event.hasNextLesson
@@ -178,6 +256,7 @@ export function advanceFlow(state, event) {
             slideIndex: 0,
             selectedCells: [],
             selectedQuizIndex: null,
+            quizStepIndex: 0,
             quizAttempt: 0,
             lastQuizResult: null,
             boardTemplateOverride: "",
@@ -186,6 +265,8 @@ export function advanceFlow(state, event) {
             voiceBackend: state.voiceBackend || "server",
             voiceLineIndex: -1,
             voiceError: "",
+            correctionStepIndex: 0,
+            guideQuestions: [],
           }
         : {
             ...state,

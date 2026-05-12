@@ -1,3 +1,115 @@
+export const DIFFICULTY_LEVELS = Object.freeze([
+  Object.freeze({ stars: 1, label: "概念识别" }),
+  Object.freeze({ stars: 2, label: "直接套用" }),
+  Object.freeze({ stars: 3, label: "轻度变式" }),
+  Object.freeze({ stars: 4, label: "多步判断" }),
+  Object.freeze({ stars: 5, label: "综合易错" }),
+]);
+
+const REQUIRED_QUESTION_FIELDS = [
+  "id",
+  "difficulty",
+  "difficultyLabel",
+  "skillTarget",
+  "misconception",
+  "prompt",
+  "options",
+  "answerIndex",
+  "explanation",
+  "retryHint",
+];
+
+function hasOwn(object, key) {
+  return Object.hasOwn(object, key);
+}
+
+export function validateQuestionBank(questionBank) {
+  if (!questionBank || typeof questionBank !== "object") {
+    return ["questionBank must be an object"];
+  }
+
+  const errors = [];
+  const expectedKeys = DIFFICULTY_LEVELS.map((level) => String(level.stars));
+  const actualKeys = Object.keys(questionBank).sort((a, b) => Number(a) - Number(b));
+
+  if (
+    actualKeys.length !== expectedKeys.length ||
+    actualKeys.some((key, index) => key !== expectedKeys[index])
+  ) {
+    errors.push("questionBank must contain exactly difficulty levels 1, 2, 3, 4, 5");
+  }
+
+  for (const level of DIFFICULTY_LEVELS) {
+    const questions = questionBank[level.stars];
+
+    if (!Array.isArray(questions)) {
+      errors.push(`difficulty ${level.stars} must be an array`);
+      continue;
+    }
+
+    if (questions.length !== 2) {
+      errors.push(`difficulty ${level.stars} must contain exactly 2 questions`);
+    }
+
+    questions.forEach((question, index) => {
+      const questionLabel = `difficulty ${level.stars} question ${index + 1}`;
+
+      if (!question || typeof question !== "object") {
+        errors.push(`${questionLabel} must be an object`);
+        return;
+      }
+
+      for (const field of REQUIRED_QUESTION_FIELDS) {
+        if (!hasOwn(question, field) || question[field] === undefined) {
+          errors.push(`${questionLabel} missing ${field}`);
+        }
+      }
+
+      if (question.difficulty !== level.stars) {
+        errors.push(`${questionLabel} has mismatched difficulty`);
+      }
+
+      if (!Array.isArray(question.options) || question.options.length < 2) {
+        errors.push(`${questionLabel} must have at least 2 options`);
+      }
+
+      if (
+        Number.isInteger(question.answerIndex) === false ||
+        question.answerIndex < 0 ||
+        question.answerIndex >= (question.options?.length || 0)
+      ) {
+        errors.push(`${questionLabel} has invalid answerIndex`);
+      }
+    });
+  }
+
+  return errors;
+}
+
+export function selectDefaultQuizChain(questionBank) {
+  return [1, 2, 3].map((difficulty, index) => ({
+    ...questionBank[difficulty][0],
+    step: index + 1,
+  }));
+}
+
+export function selectGuideQuestions(questionBank, count = 3, excludeIds = []) {
+  const guidePool = [];
+  const targetDifficulties = [5, 4];
+
+  for (const difficulty of targetDifficulties) {
+    const questions = questionBank[difficulty] || [];
+    for (const q of questions) {
+      if (!excludeIds.includes(q.id)) {
+        guidePool.push({ ...q, sourceDifficulty: difficulty });
+      }
+    }
+  }
+
+  const selected = guidePool.slice(0, count);
+  return selected;
+}
+
 export function evaluateQuizSelection(question, selectedIndex) {
   const validSelection =
     Number.isInteger(selectedIndex) &&

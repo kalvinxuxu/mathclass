@@ -22,6 +22,15 @@ test("resolveInteractionTemplate accepts a manual override when allowed", () => 
   assert.equal(getInteractionTemplateLabel(result.templateKey), "数轴");
 });
 
+test("lesson interactions are centered on concept actions", () => {
+  const conceptActions = lessons.map((lesson) => lesson.interaction.conceptAction);
+
+  assert.equal(conceptActions.length, 7);
+  assert.equal(conceptActions.every((action) => typeof action === "string" && action.length > 0), true);
+  assert.equal(conceptActions[3].includes("分子和分母"), true);
+  assert.equal(conceptActions[5].includes("同分母"), true);
+});
+
 test("createInteractionConfig fills shared board fields", () => {
   const config = createInteractionConfig({
     kind: "problem-map",
@@ -34,11 +43,4 @@ test("createInteractionConfig fills shared board fields", () => {
   assert.equal(config.templateKey, "problem-map");
   assert.equal(config.teacherOverrideAllowed, true);
   assert.equal(config.templateOptions.includes("general-board"), true);
-});
-
-test("lesson metadata stores normalized interaction config", () => {
-  assert.equal(lessons[0].interaction.templateKey, "fraction-bar");
-  assert.equal(lessons[2].interaction.templateKey, "area-split");
-  assert.equal(lessons[2].interaction.teacherOverrideAllowed, true);
-  assert.equal(lessons[3].interaction.templateOptions.includes("general-board"), true);
 });

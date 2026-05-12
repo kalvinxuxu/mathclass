@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { lessons } from "../src/data/mathCourse.js";
+import { getCurriculumUnit, lessons } from "../src/data/mathCourse.js";
 import {
   advanceFlow,
   buildLessonPackage,
@@ -14,14 +14,42 @@ import {
   toggleCellSelection,
 } from "../src/utils/classroom.js";
 
-test("buildLessonPackage normalizes lesson content", () => {
+test("curriculum exposes the Renjiao grade 5 lower-volume fraction unit", () => {
+  const unit = getCurriculumUnit("fraction-meaning-and-properties");
+
+  assert.equal(unit.title, "分数的意义和性质");
+  assert.equal(unit.knowledgePoints.length, 7);
+  assert.deepEqual(
+    unit.knowledgePoints.map((point) => point.title),
+    [
+      "分数的意义",
+      "分数与除法",
+      "真分数和假分数",
+      "分数的基本性质",
+      "约分",
+      "通分",
+      "分数和小数的互化",
+    ],
+  );
+});
+
+test("buildLessonPackage normalizes fraction unit lesson content", () => {
   const pkg = buildLessonPackage(lessons[0]);
+  assert.equal(pkg.curriculumId, "renjiao-grade5-volume2");
+  assert.equal(pkg.unitId, "fraction-meaning-and-properties");
+  assert.equal(pkg.knowledgePointId, "fraction-meaning");
   assert.equal(pkg.slides.length, 3);
   assert.equal(pkg.slides[0].order, 1);
-  assert.equal(pkg.interaction.targetCount, 3);
+  assert.equal(pkg.interaction.conceptAction.includes("平均分"), true);
+  assert.equal(pkg.questionBank[1].length, 2);
+  assert.equal(pkg.quizChain.length, 3);
+  assert.deepEqual(pkg.quizChain.map((question) => question.step), [1, 2, 3]);
+  assert.deepEqual(pkg.quizChain.map((question) => question.difficulty), [1, 2, 3]);
+  assert.equal(pkg.quiz.question, pkg.quizChain[0].prompt);
+  assert.equal(pkg.quiz.difficultyLabel, "概念识别");
   assert.equal(pkg.narrationTimeline.length, 3);
   assert.equal(pkg.narrationTimeline[0].text, lessons[0].narration[0]);
-  assert.equal(lessons.length, 4);
+  assert.equal(lessons.length, 7);
 });
 
 test("advanceFlow follows the linear classroom path", () => {
@@ -94,4 +122,70 @@ test("next-lesson clears the board override for the new lesson", () => {
 
   assert.equal(next.boardTemplateOverride, "");
   assert.equal(next.boardTemplateSource, "auto");
+});
+
+test("quiz chain state advances through selected questions", () => {
+  let state = createClassroomState();
+
+  assert.equal(state.quizStepIndex, 0);
+
+  state = advanceFlow({ ...state, phase: "quizzing" }, {
+    type: "submit-quiz",
+    correct: true,
+    result: { correct: true, feedback: "答对了" },
+    hasMoreQuizQuestions: true,
+  });
+  assert.equal(state.phase, "quizzing");
+  assert.equal(state.lastQuizResult.correct, true);
+
+  state = advanceFlow(state, { type: "next-quiz-question", quizLength: 3 });
+  assert.equal(state.quizStepIndex, 1);
+  assert.equal(state.selectedQuizIndex, null);
+  assert.equal(state.lastQuizResult, null);
+
+  state = advanceFlow(state, { type: "next-quiz-question", quizLength: 3 });
+  assert.equal(state.quizStepIndex, 2);
+
+  const done = advanceFlow(state, { type: "next-quiz-question", quizLength: 3 });
+  assert.equal(done.phase, "summarizing");
+});
+
+test("next lesson clears quiz chain state", () => {
+  const state = {
+    ...createClassroomState(),
+    quizStepIndex: 2,
+    selectedQuizIndex: 1,
+    lastQuizResult: { correct: true },
+  };
+
+  const next = advanceFlow(state, { type: "next-lesson", hasNextLesson: true });
+
+  assert.equal(next.quizStepIndex, 0);
+  assert.equal(next.selectedQuizIndex, null);
+  assert.equal(next.lastQuizResult, null);
+});
+
+test("start-from-lesson resumes at the given lesson index", () => {
+  const state = advanceFlow(createClassroomState(), {
+    type: "start-from-lesson",
+    lessonIndex: 3,
+  });
+
+  assert.equal(state.phase, "introducing");
+  assert.equal(state.lessonIndex, 3);
+});
+
+test("start-from-lesson defaults to index 0 when no lessonIndex given", () => {
+  const state = advanceFlow(createClassroomState(), { type: "start-from-lesson" });
+
+  assert.equal(state.phase, "introducing");
+  assert.equal(state.lessonIndex, 0);
+});
+
+test("start clears all progress and begins from first lesson", () => {
+  const state = advanceFlow(createClassroomState(), { type: "start" });
+
+  assert.equal(state.phase, "introducing");
+  assert.equal(state.lessonIndex, 0);
+  assert.deepEqual(state.completedLessons, []);
 });

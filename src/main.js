@@ -15,8 +15,9 @@ import {
   getInteractionTemplateLabel,
   resolveInteractionTemplate,
 } from "./utils/interactionBoard.js";
-import { evaluateQuizSelection } from "./utils/quiz.js";
+import { evaluateQuizSelection, selectGuideQuestions } from "./utils/quiz.js";
 import { createNarrationPlayer } from "./utils/speech.js";
+import { getProgress, saveProgress } from "./utils/progress.js";
 
 const root = document.getElementById("root");
 const isTeacherMode = new URL(window.location.href).searchParams.get("mode") === "teacher";
@@ -86,7 +87,12 @@ const voice = createNarrationPlayer({
 });
 
 function setState(nextState) {
+  const willEnterSummarizing = state.phase !== "summarizing" && nextState.phase === "summarizing";
   state = nextState;
+  if (willEnterSummarizing) {
+    const lesson = getCurrentLesson();
+    saveProgress(state.lessonIndex, lesson.id, nextState.completedLessons);
+  }
   render();
 }
 
@@ -358,7 +364,28 @@ function renderHero(lesson) {
   `;
 }
 
-function renderEntryCard(lesson) {
+function renderEntryCard(lesson, progress = null) {
+  if (progress && progress.lastLessonIndex > 0) {
+    const resumeLesson = getLessonByIndex(progress.lastLessonIndex);
+    return `
+    <section class="entry-card">
+      <div class="entry-card__copy">
+        <p class="eyebrow">继续学习</p>
+        <h2>上次学到：${resumeLesson?.title || `第 ${progress.lastLessonIndex + 1} 课`}</h2>
+        <p>继续完成这节课的学习</p>
+      </div>
+      <div class="entry-card__actions">
+        <button class="primary-button" type="button" data-action="resume-lesson">
+          继续上次学习
+        </button>
+        <button class="secondary-button" type="button" data-action="start">
+          从新课开始
+        </button>
+      </div>
+    </section>
+  `;
+  }
+
   return `
     <section class="entry-card">
       <div class="entry-card__copy">
@@ -534,27 +561,42 @@ function renderBoardPanel(lesson) {
 }
 
 function renderQuizPanel(lesson, pkg) {
+  const quizChain = pkg.quizChain.length > 0 ? pkg.quizChain : [pkg.quiz];
+  const quizStepIndex = Math.min(state.quizStepIndex, quizChain.length - 1);
+  const activeQuiz = quizChain[quizStepIndex];
+  const hasMoreQuizQuestions = quizStepIndex < quizChain.length - 1;
   const feedback = state.lastQuizResult ? state.lastQuizResult.feedback : "选择一个答案，提交后马上看结果。";
+  const answeredCorrectly = Boolean(state.lastQuizResult?.correct);
+  const questionText = activeQuiz.prompt || activeQuiz.question;
+
+  if (state.phase === "correcting" && state.guideQuestions.length > 0) {
+    return renderGuidePanel(lesson);
+  }
 
   return `
-    <article class="panel quiz-panel ${state.phase === "quizzing" || state.phase === "correcting" ? "is-live" : ""}">
+    <article class="panel quiz-panel ${state.phase === "quizzing" ? "is-live" : ""}">
       <div class="panel__header">
         <div>
           <p class="eyebrow">随堂测验</p>
           <h3>检查一下是否真的听懂了</h3>
         </div>
-        <span class="status-pill">${lesson.quiz.options.length} 选 1</span>
+        <span class="status-pill">第 ${quizStepIndex + 1} / ${quizChain.length} 题</span>
       </div>
-      <p class="quiz-panel__question">${lesson.quiz.question}</p>
+      <div class="quiz-panel__difficulty">
+        <span>${activeQuiz.difficulty || 1} 星</span>
+        <strong>${activeQuiz.difficultyLabel || "概念识别"}</strong>
+        <em>${activeQuiz.skillTarget || lesson.objective}</em>
+      </div>
+      <p class="quiz-panel__question">${questionText}</p>
       <div class="quiz-options">
-        ${lesson.quiz.options
+        ${activeQuiz.options
           .map(
             (option, index) => `
               <button
                 type="button"
                 class="quiz-option ${state.selectedQuizIndex === index ? "is-selected" : ""}"
                 data-answer-index="${index}"
-                ${state.phase === "quizzing" || state.phase === "correcting" ? "" : "disabled"}
+                ${state.phase === "quizzing" && !answeredCorrectly ? "" : "disabled"}
               >
                 <span class="quiz-option__index">${index + 1}</span>
                 <span class="quiz-option__text">${option}</span>
@@ -568,18 +610,75 @@ function renderQuizPanel(lesson, pkg) {
       </div>
       <div class="quiz-panel__footer">
         ${
-          state.phase === "quizzing"
+          state.phase === "quizzing" && !answeredCorrectly
             ? `<button class="primary-button" type="button" data-action="submit-quiz">提交答案</button>`
             : ""
         }
         ${
-          state.phase === "correcting"
-            ? `<button class="secondary-button" type="button" data-action="retry-quiz">再看一遍再试</button>`
+          state.phase === "quizzing" && answeredCorrectly && hasMoreQuizQuestions
+            ? `<button class="primary-button" type="button" data-action="next-quiz-question">下一题</button>`
             : ""
         }
       </div>
       <p class="quiz-panel__meta">
-        错题后会回到讲解逻辑，不会直接跳过当前知识点。
+        默认题链按 1 星、2 星、3 星递进，错题后会回到当前题继续巩固。
+      </p>
+    </article>
+  `;
+}
+
+function renderGuidePanel(lesson) {
+  const guideQuestions = state.guideQuestions;
+  const guideStepIndex = state.correctionStepIndex;
+  const activeGuide = guideQuestions[guideStepIndex] || guideQuestions[0];
+  const isLastGuide = guideStepIndex >= guideQuestions.length - 1;
+  const feedback = state.lastQuizResult ? state.lastQuizResult.feedback : "选择一个答案，提交后马上看结果。";
+  const answeredCorrectly = Boolean(state.lastQuizResult?.correct);
+
+  return `
+    <article class="panel quiz-panel is-live">
+      <div class="panel__header">
+        <div>
+          <p class="eyebrow">引导纠错</p>
+          <h3>借助引导题再想一想</h3>
+        </div>
+        <span class="status-pill">第 ${guideStepIndex + 1} / ${guideQuestions.length} 题 · ⭐⭐${activeGuide.difficulty} 星</span>
+      </div>
+      <div class="quiz-panel__difficulty">
+        <span>${activeGuide.difficulty} 星</span>
+        <strong>${activeGuide.difficultyLabel}</strong>
+        <em>${activeGuide.misconception ? `常见错因：${activeGuide.misconception}` : activeGuide.skillTarget}</em>
+      </div>
+      <p class="quiz-panel__question">${activeGuide.prompt}</p>
+      <div class="quiz-options">
+        ${activeGuide.options
+          .map(
+            (option, index) => `
+              <button
+                type="button"
+                class="quiz-option ${state.selectedQuizIndex === index ? "is-selected" : ""}"
+                data-answer-index="${index}"
+                ${!answeredCorrectly ? "" : "disabled"}
+              >
+                <span class="quiz-option__index">${index + 1}</span>
+                <span class="quiz-option__text">${option}</span>
+              </button>
+            `,
+          )
+          .join("")}
+      </div>
+      <div class="quiz-panel__feedback ${state.lastQuizResult?.correct ? "is-correct" : ""}">
+        ${feedback}
+      </div>
+      <div class="quiz-panel__footer">
+        ${
+          !answeredCorrectly
+            ? `<button class="primary-button" type="button" data-action="submit-guide">提交答案</button>`
+            : `<button class="primary-button" type="button" data-action="next-guide">${isLastGuide ? "重新挑战原题" : "下一题引导"}</button>`
+        }
+      </div>
+      <p class="quiz-panel__meta">
+        做完引导题，帮助你理解这道题背后的概念。
       </p>
     </article>
   `;
@@ -656,11 +755,12 @@ function renderClassroomStage(lesson, pkg) {
 function render() {
   const lesson = getCurrentLesson();
   const pkg = buildLessonPackage(lesson);
+  const progress = getProgress();
 
   root.innerHTML = `
     <main class="app-shell classroom-app" data-mode="${isTeacherMode ? "teacher" : "student"}">
       ${renderHero(lesson)}
-      ${state.phase === "idle" ? renderEntryCard(lesson) : ""}
+      ${state.phase === "idle" ? renderEntryCard(lesson, progress) : ""}
       ${state.phase !== "idle" ? renderClassroomStage(lesson, pkg) : ""}
     </main>
   `;
@@ -680,6 +780,18 @@ function handleClick(event) {
 
     if (action === "start") {
       updateState((current) => advanceFlow(current, { type: "start" }));
+      return;
+    }
+
+    if (action === "resume-lesson") {
+      const progress = getProgress();
+      if (progress) {
+        updateState((current) =>
+          advanceFlow(current, { type: "start-from-lesson", lessonIndex: progress.lastLessonIndex }),
+        );
+      } else {
+        updateState((current) => advanceFlow(current, { type: "start" }));
+      }
       return;
     }
 
@@ -768,13 +880,68 @@ function handleClick(event) {
     }
 
     if (action === "submit-quiz") {
-      const result = evaluateQuizSelection(lesson.quiz, state.selectedQuizIndex);
+      const quizChain = pkg.quizChain.length > 0 ? pkg.quizChain : [pkg.quiz];
+      const quizStepIndex = Math.min(state.quizStepIndex, quizChain.length - 1);
+      const activeQuiz = quizChain[quizStepIndex];
+      const hasMoreQuizQuestions = quizStepIndex < quizChain.length - 1;
+      const result = evaluateQuizSelection(activeQuiz, state.selectedQuizIndex);
       voice.cancel();
-      updateState((current) =>
-        advanceFlow(current, {
+
+      const nextState = advanceFlow(
+        advanceFlow(state, {
           type: "submit-quiz",
           correct: result.correct,
           result,
+          hasMoreQuizQuestions,
+        }),
+        {
+          type: "set-guide-questions",
+          guideQuestions: result.correct ? [] : selectGuideQuestions(
+            lesson.questionBank,
+            3,
+            [activeQuiz.id],
+          ),
+        },
+      );
+      setState(nextState);
+      return;
+    }
+
+    if (action === "submit-guide") {
+      const guideQuestions = state.guideQuestions;
+      const guideStepIndex = state.correctionStepIndex;
+      const activeGuide = guideQuestions[guideStepIndex];
+      if (!activeGuide) return;
+
+      const result = evaluateQuizSelection(activeGuide, state.selectedQuizIndex);
+      setState(advanceFlow(state, { type: "submit-guide", result }));
+      return;
+    }
+
+    if (action === "next-guide") {
+      const guideQuestions = state.guideQuestions;
+      const guideStepIndex = state.correctionStepIndex;
+      const isLastGuide = guideStepIndex >= guideQuestions.length - 1;
+
+      if (isLastGuide) {
+        updateState((current) =>
+          advanceFlow(current, {
+            type: "submit-guide",
+            result: { correct: true },
+          }),
+        );
+      } else {
+        setState(advanceFlow(state, { type: "submit-guide", result: { correct: true } }));
+      }
+      return;
+    }
+
+    if (action === "next-quiz-question") {
+      const quizChain = pkg.quizChain.length > 0 ? pkg.quizChain : [pkg.quiz];
+      updateState((current) =>
+        advanceFlow(current, {
+          type: "next-quiz-question",
+          quizLength: quizChain.length,
         }),
       );
       return;
@@ -792,6 +959,9 @@ function handleClick(event) {
     if (action === "next-lesson") {
       const hasNextLesson = state.lessonIndex < getLessonCount() - 1;
       voice.cancel();
+      if (!hasNextLesson) {
+        saveProgress(state.lessonIndex, lesson.id, state.completedLessons);
+      }
       updateState((current) =>
         advanceFlow(current, {
           type: "next-lesson",
@@ -836,7 +1006,7 @@ function handleClick(event) {
   }
 
   const answerTarget = target.closest("[data-answer-index]");
-  if (answerTarget instanceof HTMLElement && state.phase !== "completed") {
+  if (answerTarget instanceof HTMLElement && (state.phase === "quizzing" || state.phase === "correcting") && !state.lastQuizResult?.correct) {
     const answerIndex = Number(answerTarget.dataset.answerIndex);
     setState({
       ...state,

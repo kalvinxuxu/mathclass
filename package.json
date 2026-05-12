@@ -7,6 +7,6 @@
     "dev": "node server.mjs",
     "start": "node server.mjs",
     "build": "node scripts/build.mjs",
-    "test": "node scripts/smoke.mjs && node --test tests/classroom.test.mjs tests/quiz.test.mjs tests/tts.test.mjs"
+    "test": "node scripts/smoke.mjs && node --test tests/classroom.test.mjs tests/interactionBoard.test.mjs tests/quiz.test.mjs tests/tts.test.mjs tests/progress.test.mjs"
   }
 }

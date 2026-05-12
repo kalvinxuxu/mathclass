@@ -1,15 +1,60 @@
-import { spawn } from "node:child_process";
-import { constants as fsConstants } from "node:fs";
-import { access, mkdir } from "node:fs/promises";
+import { constants as fsConstants, readFileSync } from "node:fs";
+import { access, mkdir, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { lessons } from "../data/mathCourse.js";
 
 const root = process.cwd();
-const ttsRoot = join(root, "output", "tts");
-const ttsScriptPath = join(root, "scripts", "generate-tts.ps1");
-const voiceName = "Microsoft Huihui Desktop";
+const envPath = join(root, ".env");
+const ttsRoot = join(root, "output", "tts", "minimax");
+const loadedEnv = loadDotenv(envPath);
+const minimaxApiKey =
+  process.env.MINIMAX_API_KEY ||
+  process.env.MINIMAX_TTS_API_KEY ||
+  loadedEnv.MINIMAX_API_KEY ||
+  loadedEnv.MINIMAX_TTS_API_KEY ||
+  "";
+const minimaxBaseUrl =
+  process.env.MINIMAX_TTS_BASE_URL ||
+  loadedEnv.MINIMAX_TTS_BASE_URL ||
+  "https://api.minimaxi.com";
+const minimaxModel = process.env.MINIMAX_TTS_MODEL || loadedEnv.MINIMAX_TTS_MODEL || "speech-2.8-hd";
+const minimaxVoiceId =
+  process.env.MINIMAX_TTS_VOICE_ID || loadedEnv.MINIMAX_TTS_VOICE_ID || "female-chengshu";
+const minimaxAudioFormat =
+  process.env.MINIMAX_TTS_AUDIO_FORMAT || loadedEnv.MINIMAX_TTS_AUDIO_FORMAT || "mp3";
 
 const inFlightPackages = new Map();
+
+function loadDotenv(filePath) {
+  try {
+    if (!filePath) {
+      return {};
+    }
+    const content = readFileSync(filePath, "utf8");
+    return Object.fromEntries(parseDotenvContent(content));
+  } catch {
+    return {};
+  }
+}
+
+function parseDotenvContent(content) {
+  return content
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter((line) => line && !line.startsWith("#") && line.includes("="))
+    .map((line) => {
+      const index = line.indexOf("=");
+      const key = line.slice(0, index).trim();
+      let value = line.slice(index + 1).trim();
+      if (
+        (value.startsWith('"') && value.endsWith('"')) ||
+        (value.startsWith("'") && value.endsWith("'"))
+      ) {
+        value = value.slice(1, -1);
+      }
+      return [key, value];
+    });
+}
 
 async function fileExists(filePath) {
   try {
@@ -20,29 +65,96 @@ async function fileExists(filePath) {
   }
 }
 
-function runPowerShell(scriptPath, args = []) {
-  return new Promise((resolve, reject) => {
-    const child = spawn(
-      "powershell",
-      ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", scriptPath, ...args],
-      {
-        stdio: ["ignore", "pipe", "pipe"],
-      },
-    );
+function hasMiniMaxCredentials() {
+  return minimaxApiKey.trim().length > 0;
+}
 
-    let stderr = "";
-    child.stderr.on("data", (chunk) => {
-      stderr += chunk.toString();
-    });
-    child.on("error", reject);
-    child.on("close", (code) => {
-      if (code === 0) {
-        resolve();
-        return;
-      }
-      reject(new Error(stderr.trim() || `PowerShell exited with code ${code}`));
-    });
+export function getMiniMaxTtsConfig() {
+  return {
+    provider: "minimax",
+    hasCredentials: hasMiniMaxCredentials(),
+    model: minimaxModel,
+    voice: minimaxVoiceId,
+    audioFormat: minimaxAudioFormat,
+    baseUrl: minimaxBaseUrl,
+  };
+}
+
+function buildMiniMaxRequest(text) {
+  return {
+    model: minimaxModel,
+    text,
+    stream: false,
+    output_format: "hex",
+    voice_setting: {
+      voice_id: minimaxVoiceId,
+      speed: 0.96,
+      vol: 1,
+      pitch: 0,
+      emotion: "calm",
+    },
+    audio_setting: {
+      sample_rate: 32000,
+      bitrate: 128000,
+      format: minimaxAudioFormat,
+      channel: 1,
+    },
+    text_normalization: true,
+    language_boost: "Chinese",
+    subtitle_enable: false,
+  };
+}
+
+async function requestMiniMaxSpeech(text) {
+  if (!hasMiniMaxCredentials()) {
+    throw new Error("MiniMax API key is not configured.");
+  }
+
+  const response = await fetch(`${minimaxBaseUrl.replace(/\/$/, "")}/v1/t2a_v2`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${minimaxApiKey}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(buildMiniMaxRequest(text)),
   });
+
+  const raw = await response.text();
+  let payload = null;
+  try {
+    payload = JSON.parse(raw);
+  } catch {
+    payload = null;
+  }
+
+  if (!response.ok) {
+    const reason =
+      payload?.base_resp?.status_msg ||
+      payload?.error ||
+      raw.trim() ||
+      `MiniMax TTS request failed with ${response.status}`;
+    throw new Error(reason);
+  }
+
+  if (payload?.base_resp?.status_code && payload.base_resp.status_code !== 0) {
+    throw new Error(payload.base_resp.status_msg || "MiniMax TTS returned an error.");
+  }
+
+  const audioHex = payload?.data?.audio;
+  if (!audioHex || typeof audioHex !== "string") {
+    throw new Error("MiniMax TTS response did not include audio data.");
+  }
+
+  return {
+    audioHex,
+    extraInfo: payload.extra_info || {},
+    traceId: payload.trace_id || "",
+  };
+}
+
+function decodeHexAudio(audioHex) {
+  const normalized = audioHex.trim();
+  return Buffer.from(normalized, "hex");
 }
 
 export function getLessonById(lessonId) {
@@ -50,11 +162,11 @@ export function getLessonById(lessonId) {
 }
 
 export function getLessonTtsLinePath(lessonId, index) {
-  const fileName = `${String(index).padStart(2, "0")}.wav`;
+  const fileName = `${String(index).padStart(2, "0")}.${minimaxAudioFormat}`;
   return {
     fileName,
     filePath: join(ttsRoot, lessonId, fileName),
-    url: `/output/tts/${lessonId}/${fileName}`,
+    url: `/output/tts/minimax/${lessonId}/${fileName}`,
   };
 }
 
@@ -67,7 +179,9 @@ export function getTtsLessonManifest(lessonId) {
   return {
     lessonId,
     title: lesson.title,
-    voice: voiceName,
+    provider: "minimax",
+    model: minimaxModel,
+    voice: minimaxVoiceId,
     lines: lesson.narration.map((text, index) => {
       const { fileName, filePath, url } = getLessonTtsLinePath(lessonId, index);
       return {
@@ -81,13 +195,14 @@ export function getTtsLessonManifest(lessonId) {
   };
 }
 
-async function synthesizeLineToWav(text, outputFile) {
+async function synthesizeLineToAudio(text, outputFile) {
   await mkdir(dirname(outputFile), { recursive: true });
   if (await fileExists(outputFile)) {
     return;
   }
 
-  await runPowerShell(ttsScriptPath, ["-Text", text, "-OutFile", outputFile, "-VoiceName", voiceName]);
+  const { audioHex } = await requestMiniMaxSpeech(text);
+  await writeFile(outputFile, decodeHexAudio(audioHex));
 }
 
 export async function buildLessonTtsPackage(lessonId) {
@@ -101,7 +216,7 @@ export async function buildLessonTtsPackage(lessonId) {
 
   const lines = [];
   for (const line of manifest.lines) {
-    await synthesizeLineToWav(line.text, line.filePath);
+    await synthesizeLineToAudio(line.text, line.filePath);
     lines.push({
       index: line.index,
       text: line.text,
@@ -112,6 +227,8 @@ export async function buildLessonTtsPackage(lessonId) {
   return {
     lessonId: manifest.lessonId,
     title: manifest.title,
+    provider: manifest.provider,
+    model: manifest.model,
     voice: manifest.voice,
     lines,
   };
@@ -135,6 +252,16 @@ export async function ensureLessonTtsPackage(lessonId) {
 }
 
 export async function warmAllLessonTtsPackages() {
+  if (!hasMiniMaxCredentials()) {
+    return lessons.map((lesson) => ({
+      lessonId: lesson.id,
+      title: lesson.title,
+      lines: 0,
+      skipped: true,
+      reason: "MiniMax API key is not configured.",
+    }));
+  }
+
   const results = [];
 
   for (const lesson of lessons) {
@@ -168,7 +295,9 @@ export async function getTtsLibraryManifest() {
       lessonId: lesson.id,
       title: lesson.title,
       lineCount: lesson.narration.length,
-      voice: voiceName,
+      provider: "minimax",
+      model: minimaxModel,
+      voice: minimaxVoiceId,
       lines,
     });
   }
