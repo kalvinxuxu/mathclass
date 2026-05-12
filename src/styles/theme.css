@@ -1,20 +1,22 @@
 :root {
-  color-scheme: dark;
-  --bg: #081321;
-  --bg-elevated: #0f1b2d;
-  --panel: #11213a;
-  --panel-soft: #152847;
-  --text: #f5f7fb;
-  --muted: #9eb0d0;
-  --border: rgba(255, 255, 255, 0.1);
-  --accent: #6ad7ff;
-  --accent-2: #ffd166;
-  --success: #75e0a6;
-  --danger: #ff7aa2;
+  color-scheme: light;
+  --bg: #FFFBF5;
+  --bg-elevated: #FFFFFF;
+  --panel: #FFFFFF;
+  --panel-soft: #FFF5EC;
+  --text: #3D2C1E;
+  --muted: #8B7355;
+  --border: #F0E6D3;
+  --accent: #FF8C5A;
+  --accent-2: #FFD166;
+  --accent-soft: #FFF0E8;
+  --success: #6BBF7A;
+  --danger: #E57373;
+  --info: #7BBFFF;
   font-family:
-    "Avenir Next",
+    "Noto Serif SC",
+    "Noto Sans SC",
     "PingFang SC",
-    "Hiragino Sans GB",
     "Microsoft YaHei",
     sans-serif;
 }
