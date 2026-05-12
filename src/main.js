@@ -1154,13 +1154,13 @@ function renderQuizPhase(lesson, pkg) {
       </div>
 
       <div class="phase-actions">
-        <button
-          class="btn btn--primary"
-          data-action="submit-quiz"
-          ${state.selectedQuizIndex === null ? "disabled" : ""}
-        >
-          确认答案
-        </button>
+        ${
+          !state.lastQuizResult?.correct
+            ? `<button class="btn btn--primary" data-action="submit-quiz" ${state.selectedQuizIndex === null ? "disabled" : ""}>确认答案</button>`
+            : state.quizStepIndex < quizChain.length - 1
+              ? `<button class="btn btn--primary" data-action="next-quiz-question">下一题</button>`
+              : `<button class="btn btn--primary" data-action="next-lesson">完成</button>`
+        }
       </div>
     </div>
   `;
