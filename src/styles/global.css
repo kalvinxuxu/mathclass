@@ -1205,3 +1205,107 @@ input {
   border-radius: 12px;
   display: inline-block;
 }
+
+/* ========== 幻灯片阶段 ========== */
+
+.phase-container--slides {
+  background: linear-gradient(180deg, var(--bg) 0%, var(--panel) 100%);
+}
+
+.slide-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+  width: 100%;
+  max-width: 500px;
+}
+
+.slide-num {
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.slide-type {
+  font-size: 0.75rem;
+  color: var(--accent);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  padding: 4px 12px;
+  background: var(--accent-soft);
+  border-radius: 12px;
+}
+
+.slide-title {
+  font-family: "Noto Serif SC", serif;
+  font-size: 1.8rem;
+  margin-bottom: 24px;
+  color: var(--text);
+  text-align: center;
+}
+
+.slide-body {
+  background: var(--bg-elevated);
+  border-radius: 20px;
+  padding: 28px;
+  margin-bottom: 20px;
+  border: 1px solid var(--border);
+  box-shadow: 0 4px 20px rgba(61, 44, 30, 0.06);
+  width: 100%;
+  max-width: 500px;
+}
+
+.slide-body p {
+  font-size: 1.1rem;
+  line-height: 1.8;
+  color: var(--text);
+  text-align: center;
+}
+
+.slide-note {
+  font-size: 0.9rem;
+  color: var(--muted);
+  font-style: italic;
+}
+
+.slide-nav {
+  display: flex;
+  justify-content: center;
+  gap: 20px;
+  padding: 20px 0;
+}
+
+.slide-nav__btn {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: var(--bg-elevated);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.4rem;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  color: var(--text);
+}
+
+.slide-nav__btn:hover:not(:disabled) {
+  background: var(--panel-soft);
+  transform: scale(1.05);
+}
+
+.slide-nav__btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.slide-nav__btn--primary {
+  background: var(--accent);
+  color: white;
+  border: none;
+}
+
+.slide-nav__btn--primary:hover {
+  background: #FF6B3D;
+}

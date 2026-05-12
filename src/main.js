@@ -891,7 +891,7 @@ function renderCurrentPhase(lesson, pkg) {
       return renderHero(lesson);
     case "introducing":
     case "explaining":
-      return renderAISpeakingPhase(lesson, pkg);
+      return renderSlidePhase(lesson, pkg);
     case "interacting":
       return renderInteractPhase(lesson, pkg);
     case "quizzing":
@@ -943,6 +943,55 @@ function renderAISpeakingPhase(lesson, pkg) {
         </button>
         <button class="btn btn--primary" data-action="continue-ai">
           ${isSpeaking ? "继续" : "开始讲解"}
+        </button>
+      </div>
+    </div>
+  `;
+}
+
+function renderSlidePhase(lesson, pkg) {
+  const currentSlide = pkg.slides[state.slideIndex];
+  const isLastSlide = state.slideIndex >= pkg.slides.length - 1;
+  const typeLabels = {
+    intro: "引入",
+    concept: "概念",
+    feature: "特点",
+    example: "示例",
+    application: "应用",
+  };
+
+  return `
+    <div class="phase-container phase-container--slides">
+      <div class="phase-content">
+        <div class="slide-header">
+          <span class="slide-num">${state.slideIndex + 1} / ${pkg.slides.length}</span>
+          <span class="slide-type">${typeLabels[currentSlide.type] || ""}</span>
+        </div>
+
+        <h2 class="slide-title">${currentSlide.title}</h2>
+
+        <div class="slide-body">
+          <p>${currentSlide.body}</p>
+        </div>
+
+        ${currentSlide.note ? `
+          <div class="slide-note">📝 ${currentSlide.note}</div>
+        ` : ""}
+      </div>
+
+      <div class="slide-nav">
+        <button
+          class="slide-nav__btn"
+          data-action="prev-slide"
+          ${state.slideIndex === 0 ? "disabled" : ""}
+        >
+          ←
+        </button>
+        <button
+          class="slide-nav__btn slide-nav__btn--primary"
+          data-action="${isLastSlide ? 'finish-slides' : 'next-slide'}"
+        >
+          ${isLastSlide ? "完成" : "→"}
         </button>
       </div>
     </div>
