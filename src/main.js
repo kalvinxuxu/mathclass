@@ -1104,11 +1104,56 @@ function renderQuizPhase(lesson, pkg) {
 }
 
 function renderSummaryPhase(lesson, pkg) {
-  return `<div class="phase-container phase-container--summary"><div class="phase-content"><h2>总结</h2></div></div>`;
+  return `
+    <div class="phase-container phase-container--summary">
+      <div class="phase-content">
+        <div class="summary-icon">📚</div>
+        <h2 class="summary-title">课堂总结</h2>
+        <p class="summary-text">${lesson.summary || "你已经完成了本课的学习！"}</p>
+
+        ${lesson.masteryHint ? `
+          <div class="summary-hint">
+            <span class="summary-hint__label">💡 记住：</span>
+            ${lesson.masteryHint}
+          </div>
+        ` : ""}
+      </div>
+
+      <div class="phase-actions">
+        <button class="btn btn--primary" data-action="next-lesson">
+          下一课
+        </button>
+      </div>
+    </div>
+  `;
 }
 
 function renderCompletedPhase(lesson, pkg) {
-  return `<div class="phase-container phase-container--completed"><div class="phase-content"><h2>完成</h2></div></div>`;
+  return `
+    <div class="phase-container phase-container--completed">
+      <div class="phase-content">
+        <div class="completed-icon">🎉</div>
+        <h2 class="completed-title">太棒了！</h2>
+        <p class="completed-text">你已经完成了「${lesson.title}」的学习！</p>
+
+        ${lesson.nextPreview ? `
+          <div class="completed-next">
+            <span class="completed-next__label">下一课预告：</span>
+            ${lesson.nextPreview}
+          </div>
+        ` : ""}
+      </div>
+
+      <div class="phase-actions">
+        <button class="btn btn--secondary" data-action="back-to-home">
+          返回首页
+        </button>
+        <button class="btn btn--primary" data-action="next-lesson">
+          继续学习
+        </button>
+      </div>
+    </div>
+  `;
 }
 
 function handleClick(event) {
@@ -1333,6 +1378,18 @@ function handleClick(event) {
         advanceFlow(current, {
           type: "restart",
         }),
+      );
+      return;
+    }
+
+    if (action === "back-to-home") {
+      updateState((current) => createClassroomState());
+      return;
+    }
+
+    if (action === "next-lesson") {
+      updateState((current) =>
+        advanceFlow(current, { type: "next-lesson" })
       );
       return;
     }

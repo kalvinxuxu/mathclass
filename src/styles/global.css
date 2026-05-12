@@ -1520,3 +1520,92 @@ input {
   opacity: 0.5;
   cursor: not-allowed;
 }
+
+/* ========== 总结阶段 ========== */
+
+.phase-container--summary {
+  background: linear-gradient(135deg, var(--panel) 0%, var(--bg) 100%);
+  text-align: center;
+}
+
+.summary-icon {
+  font-size: 4rem;
+  margin-bottom: 20px;
+}
+
+.summary-title {
+  font-family: "Noto Serif SC", serif;
+  font-size: 1.8rem;
+  margin-bottom: 16px;
+  color: var(--text);
+}
+
+.summary-text {
+  font-size: 1.05rem;
+  color: var(--muted);
+  line-height: 1.7;
+  max-width: 400px;
+  margin: 0 auto 24px;
+}
+
+.summary-hint {
+  background: var(--accent-soft);
+  border-radius: 14px;
+  padding: 16px 20px;
+  font-size: 0.95rem;
+  color: var(--text);
+  max-width: 400px;
+  margin: 0 auto;
+}
+
+.summary-hint__label {
+  color: var(--accent);
+  font-weight: 500;
+}
+
+/* ========== 完成阶段 ========== */
+
+.phase-container--completed {
+  background: linear-gradient(135deg, #E8F5E9 0%, var(--bg) 100%);
+  text-align: center;
+}
+
+.completed-icon {
+  font-size: 5rem;
+  margin-bottom: 24px;
+  animation: bounce 1s ease infinite;
+}
+
+@keyframes bounce {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-10px); }
+}
+
+.completed-title {
+  font-family: "Noto Serif SC", serif;
+  font-size: 2.2rem;
+  margin-bottom: 16px;
+  color: var(--success);
+}
+
+.completed-text {
+  font-size: 1.1rem;
+  color: var(--muted);
+  margin-bottom: 24px;
+}
+
+.completed-next {
+  background: var(--bg-elevated);
+  border-radius: 14px;
+  padding: 16px 20px;
+  font-size: 0.95rem;
+  color: var(--text);
+  max-width: 400px;
+  margin: 0 auto;
+  border: 1px solid var(--border);
+}
+
+.completed-next__label {
+  color: var(--accent);
+  font-weight: 500;
+}
