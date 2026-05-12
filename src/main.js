@@ -1545,10 +1545,7 @@ function handleClick(event) {
 
     if (action === "select-learn-mode") {
       const mode = actionTarget.dataset.mode;
-      setState({
-        ...state,
-        selectedLearnMode: mode,
-      });
+      state.learnMode = mode;
 
       // Update button UI
       document.querySelectorAll(".mode-btn").forEach((btn) => btn.classList.remove("is-selected"));
@@ -1578,8 +1575,9 @@ function handleClick(event) {
     }
 
     if (action === "start-learning") {
-      const lessonIndex = state.selectedLessonIndex;
-      const learnMode = state.selectedLearnMode || "full";
+      // Get lessonIndex from stored selection, fallback to current lessonIndex
+      const lessonIndex = state.selectedLessonIndex ?? state.lessonIndex;
+      const learnMode = state.learnMode || "full";
 
       // Hide mode selector
       const modeSelector = document.getElementById("mode-selector");
