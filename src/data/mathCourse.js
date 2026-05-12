@@ -48,16 +48,16 @@ function slides(entries) {
 }
 
 const sharedMeta = {
-  curriculumId: "renjiao-grade5-volume2",
+  curriculumId: "renjiao-grade5-volume1",
   unitId: "fraction-meaning-and-properties",
 };
 
 export const curriculum = {
-  id: "renjiao-grade5-volume2",
+  id: "renjiao-grade5-volume1",
   publisher: "人教版",
   subject: "math",
   grade: 5,
-  volume: "下册",
+  volume: "上册",
   units: [
     {
       id: "fraction-meaning-and-properties",
@@ -74,8 +74,74 @@ export const curriculum = {
         { id: "fraction-decimal-conversion", title: "分数和小数的互化", sequence: 7, objective: "能在分数和小数之间进行互化。", lessonPackageId: "fraction-decimal-conversion" },
       ],
     },
-  ],
-};
+    {
+      id: "decimal-multiplication",
+      title: "小数乘法",
+      sequence: 2,
+      overview: "掌握小数乘法的计算方法，理解积的小数位数规律。",
+      knowledgePoints: [
+        { id: "decimal-times-integer", title: "小数乘整数", sequence: 1, objective: "掌握小数乘整数的计算方法。", lessonPackageId: "decimal-times-integer" },
+        { id: "decimal-times-decimal", title: "小数乘小数", sequence: 2, objective: "掌握小数乘小数的计算方法。", lessonPackageId: "decimal-times-decimal" },
+        { id: "decimal-multiplication-law", title: "乘法运算定律", sequence: 3, objective: "理解并应用乘法交换律、结合律和分配律。", lessonPackageId: "decimal-multiplication-law" },
+        { id: "decimal-multiplication-application", title: "小数乘法的应用", sequence: 4, objective: "能用小数乘法解决实际问题。", lessonPackageId: "decimal-multiplication-application" },
+      ],
+    },
+    {
+      id: "position-and-direction",
+      title: "位置与方向",
+      sequence: 3,
+      overview: "学会在平面上表示位置，理解方向和距离的关系。",
+      knowledgePoints: [
+        { id: "position-description", title: "用数对表示位置", sequence: 1, objective: "能用数对表示平面上点的位置。", lessonPackageId: "position-description" },
+        { id: "direction-and-distance", title: "方向与距离", sequence: 2, objective: "能根据方向和距离确定位置。", lessonPackageId: "direction-and-distance" },
+        { id: "position-application", title: "位置与方向的应用", sequence: 3, objective: "能用位置与方向的知识解决实际问题。", lessonPackageId: "position-application" },
+      ],
+    },
+    {
+      id: "probability",
+      title: "可能性",
+      sequence: 4,
+      overview: "理解事件发生的可能性，能用分数表示可能性大小。",
+      knowledgePoints: [
+        { id: "probability-concept", title: "可能性的大小", sequence: 1, objective: "理解可能性大小的含义。", lessonPackageId: "probability-concept" },
+        { id: "probability-expression", title: "用分数表示可能性", sequence: 2, objective: "能用分数表示可能性的大小。", lessonPackageId: "probability-expression" },
+      ],
+    },
+    {
+      id: "simple-equations",
+      title: "简易方程",
+      sequence: 5,
+      overview: "学会用字母表示数，理解方程的概念，会解简单方程。",
+      knowledgePoints: [
+        { id: "algebraic-expression", title: "用字母表示数", sequence: 1, objective: "学会用字母表示数量关系。", lessonPackageId: "algebraic-expression" },
+        { id: "equation-concept", title: "方程的意义", sequence: 2, objective: "理解方程的概念，能判断是否是方程。", lessonPackageId: "equation-concept" },
+        { id: "solve-simple-equation", title: "解简单方程", sequence: 3, objective: "学会解形如 a±x=b、ax=b、a÷x=b 的方程。", lessonPackageId: "solve-simple-equation" },
+        { id: "equation-application", title: "方程的应用", sequence: 4, objective: "能用方程解决实际问题。", lessonPackageId: "equation-application" },
+      ],
+    },
+    {
+      id: "area-calculation",
+      title: "多边形的面积",
+      sequence: 6,
+      overview: "掌握平行四边形、三角形和梯形的面积公式。",
+      knowledgePoints: [
+        { id: "parallelogram-area", title: "平行四边形的面积", sequence: 1, objective: "掌握平行四边形面积的计算方法。", lessonPackageId: "parallelogram-area" },
+        { id: "triangle-area", title: "三角形的面积", sequence: 2, objective: "掌握三角形面积的计算方法。", lessonPackageId: "triangle-area" },
+        { id: "trapezoid-area", title: "梯形的面积", sequence: 3, objective: "掌握梯形面积的计算方法。", lessonPackageId: "trapezoid-area" },
+        { id: "polygon-area-application", title: "组合图形的面积", sequence: 4, objective: "能计算组合图形的面积。", lessonPackageId: "polygon-area-application" },
+      ],
+    },
+    {
+      id: "mathematical-analysis",
+      title: "数学广角",
+      sequence: 7,
+      overview: "通过集合和鸡兔同笼等问题，培养逻辑推理能力。",
+      knowledgePoints: [
+        { id: "set-concept", title: "集合", sequence: 1, objective: "理解集合的概念，能用集合图表示数量关系。", lessonPackageId: "set-concept" },
+        { id: "chicken-rabbit-problem", title: "鸡兔同笼", sequence: 2, objective: "会用假设法解决鸡兔同笼问题。", lessonPackageId: "chicken-rabbit-problem" },
+      ],
+    },
+  ],};
 
 export const lessonPackages = [
   {
