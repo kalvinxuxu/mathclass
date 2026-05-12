@@ -1014,3 +1014,110 @@ input {
 .kg-point.not-started .kg-point__icon {
   color: var(--muted);
 }
+
+/* ========== 全屏沉浸式布局 ========== */
+
+.phase-container {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  padding: 60px 24px 24px;
+  animation: fadeIn 0.3s ease;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* 进度指示器 */
+.phase-progress {
+  position: fixed;
+  top: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 8px;
+  z-index: 100;
+  padding: 8px 16px;
+  background: rgba(255, 255, 255, 0.9);
+  border-radius: 20px;
+  box-shadow: 0 2px 12px rgba(61, 44, 30, 0.1);
+}
+
+.phase-progress__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--border);
+  transition: all 0.3s ease;
+}
+
+.phase-progress__dot--active {
+  width: 24px;
+  background: var(--accent);
+}
+
+.phase-progress__dot--completed {
+  background: var(--success);
+}
+
+/* 全屏内容区 */
+.phase-content {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  max-width: 600px;
+  margin: 0 auto;
+  width: 100%;
+}
+
+/* 操作按钮区 */
+.phase-actions {
+  display: flex;
+  gap: 12px;
+  padding: 24px 0;
+  width: 100%;
+  max-width: 400px;
+  margin: 0 auto;
+}
+
+.phase-actions .btn {
+  flex: 1;
+  padding: 14px 20px;
+  border-radius: 14px;
+  font-size: 0.95rem;
+  font-weight: 500;
+  cursor: pointer;
+  border: none;
+  transition: all 0.2s ease;
+}
+
+.phase-actions .btn--primary {
+  background: var(--accent);
+  color: white;
+  box-shadow: 0 4px 16px rgba(255, 140, 90, 0.3);
+}
+
+.phase-actions .btn--primary:hover {
+  background: #FF6B3D;
+  transform: translateY(-2px);
+}
+
+.phase-actions .btn--secondary {
+  background: var(--bg-elevated);
+  color: var(--text);
+  border: 1px solid var(--border);
+}
+
+.phase-actions .btn--secondary:hover {
+  background: var(--panel-soft);
+}
