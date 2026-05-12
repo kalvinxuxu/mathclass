@@ -869,3 +869,148 @@ input {
     width: 100%;
   }
 }
+
+/* Knowledge Graph */
+.knowledge-graph {
+  margin-bottom: 18px;
+  padding: 22px 24px;
+  border-radius: 24px;
+  border: 1px solid var(--border);
+  background: #FFFFFF;
+  box-shadow: 0 4px 20px rgba(61, 44, 30, 0.1);
+}
+
+.kg-header {
+  margin-bottom: 18px;
+}
+
+.kg-header h2 {
+  margin: 0 0 4px;
+  font-size: 1.5rem;
+  color: var(--text);
+}
+
+.kg-header__subtitle {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.kg-body {
+  display: grid;
+  gap: 16px;
+}
+
+.kg-unit {
+  border-radius: 16px;
+  border: 1px solid var(--border);
+  background: var(--panel-soft);
+  overflow: hidden;
+}
+
+.kg-unit__header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 14px 16px;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  text-align: left;
+  transition: background-color 140ms ease;
+}
+
+.kg-unit__header:hover {
+  background: rgba(106, 215, 255, 0.08);
+}
+
+.kg-unit__toggle {
+  color: var(--accent);
+  font-size: 0.8rem;
+}
+
+.kg-unit__title {
+  flex: 1;
+  font-weight: 600;
+  color: var(--text);
+  font-size: 1rem;
+}
+
+.kg-unit__progress {
+  font-size: 0.82rem;
+  color: var(--muted);
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(106, 215, 255, 0.12);
+}
+
+.kg-unit__points {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 8px;
+  padding: 0 16px 14px;
+}
+
+.kg-point {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: #FFFFFF;
+  cursor: pointer;
+  text-align: left;
+  transition:
+    transform 140ms ease,
+    border-color 140ms ease,
+    background-color 140ms ease;
+}
+
+.kg-point:hover {
+  transform: translateY(-1px);
+  border-color: var(--accent);
+}
+
+.kg-point.is-current {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.kg-point__icon {
+  font-size: 0.9rem;
+  width: 20px;
+  text-align: center;
+}
+
+.kg-point__title {
+  flex: 1;
+  font-size: 0.92rem;
+  color: var(--text);
+}
+
+.kg-point__badge {
+  font-size: 0.72rem;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #fff;
+}
+
+/* Status colors for knowledge points */
+.kg-point.completed .kg-point__icon {
+  color: var(--success);
+}
+
+.kg-point.in-progress .kg-point__icon {
+  color: var(--accent);
+}
+
+.kg-point.skipped .kg-point__icon {
+  color: #FF9800;
+}
+
+.kg-point.not-started .kg-point__icon {
+  color: var(--muted);
+}

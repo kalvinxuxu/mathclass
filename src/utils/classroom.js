@@ -18,6 +18,7 @@ export function createClassroomState() {
     voiceError: "",
     correctionStepIndex: 0,
     guideQuestions: [],
+    warningJump: false,
   };
 }
 
@@ -120,12 +121,23 @@ export function advanceFlow(state, event) {
         ...createClassroomState(),
         phase: "introducing",
       };
-    case "start-from-lesson":
+    case "start-from-lesson": {
+      const targetIndex = event.lessonIndex ?? 0;
+      // Check for incomplete prerequisite points if warningJump is being set
+      let warningJump = false;
+      if (event.warningJump === undefined) {
+        // Default: no warning unless prerequisites are checked
+        warningJump = false;
+      } else {
+        warningJump = event.warningJump;
+      }
       return {
         ...createClassroomState(),
-        lessonIndex: event.lessonIndex ?? 0,
+        lessonIndex: targetIndex,
         phase: "introducing",
+        warningJump,
       };
+    }
     case "open-explanation":
       return {
         ...state,
@@ -267,6 +279,7 @@ export function advanceFlow(state, event) {
             voiceError: "",
             correctionStepIndex: 0,
             guideQuestions: [],
+            warningJump: false,
           }
         : {
             ...state,

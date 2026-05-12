@@ -1,4 +1,4 @@
-import { lessons, getLessonByIndex, getLessonCount } from "./data/mathCourse.js";
+import { lessons, getLessonByIndex, getLessonCount, curriculum } from "./data/mathCourse.js";
 import {
   advanceFlow,
   buildLessonPackage,
@@ -18,6 +18,11 @@ import {
 import { evaluateQuizSelection, selectGuideQuestions } from "./utils/quiz.js";
 import { createNarrationPlayer } from "./utils/speech.js";
 import { getProgress, saveProgress } from "./utils/progress.js";
+import {
+  getKnowledgeGraph,
+  getUnitProgress,
+  updateKnowledgePointStatus,
+} from "./utils/knowledgeGraph.js";
 
 const root = document.getElementById("root");
 const isTeacherMode = new URL(window.location.href).searchParams.get("mode") === "teacher";
@@ -360,6 +365,92 @@ function renderHero(lesson) {
     </header>
     <section class="course-path" aria-label="课程路径">
       ${coursePath}
+    </section>
+  `;
+}
+
+function getStatusIcon(status) {
+  switch (status) {
+    case "completed":
+      return "✓";
+    case "in-progress":
+      return "→";
+    case "skipped":
+      return "⊘";
+    default:
+      return "○";
+  }
+}
+
+function renderKnowledgeGraph() {
+  const graph = getKnowledgeGraph() || { units: [] };
+  const currentLessonIndex = state.lessonIndex;
+
+  // Map existing progress from localStorage graph
+  const unitProgressMap = {};
+  graph.units.forEach((unit) => {
+    unitProgressMap[unit.unitId] = unit;
+  });
+
+  const unitBlocks = curriculum.units.map((unit) => {
+    const storedUnit = unitProgressMap[unit.id] || { knowledgePoints: [] };
+    const storedPointsMap = {};
+    storedUnit.knowledgePoints.forEach((p) => {
+      storedPointsMap[p.pointId] = p;
+    });
+
+    const progress = getUnitProgress(unit.id);
+
+    const pointItems = unit.knowledgePoints.map((point) => {
+      const stored = storedPointsMap[point.id] || {};
+      const status = stored.status || "not-started";
+      const lessonIndex = stored.lessonIndex ?? (point.sequence - 1);
+      const isCurrent = lessonIndex === currentLessonIndex;
+
+      return `
+        <button
+          type="button"
+          class="kg-point ${status} ${isCurrent ? "is-current" : ""}"
+          data-action="jump-to-point"
+          data-unit-id="${unit.id}"
+          data-point-id="${point.id}"
+          data-lesson-index="${lessonIndex}"
+        >
+          <span class="kg-point__icon">${getStatusIcon(status)}</span>
+          <span class="kg-point__title">${point.title}</span>
+          ${isCurrent ? '<span class="kg-point__badge">当前</span>' : ""}
+        </button>
+      `;
+    }).join("");
+
+    return `
+      <div class="kg-unit" data-unit-id="${unit.id}">
+        <button
+          type="button"
+          class="kg-unit__header"
+          data-action="toggle-unit"
+          data-unit-id="${unit.id}"
+        >
+          <span class="kg-unit__toggle">▼</span>
+          <span class="kg-unit__title">${unit.title}</span>
+          <span class="kg-unit__progress">${progress}%</span>
+        </button>
+        <div class="kg-unit__points">
+          ${pointItems}
+        </div>
+      </div>
+    `;
+  }).join("");
+
+  return `
+    <section class="knowledge-graph">
+      <div class="kg-header">
+        <h2>知识图谱导航</h2>
+        <p class="kg-header__subtitle">选择知识点开始学习</p>
+      </div>
+      <div class="kg-body">
+        ${unitBlocks}
+      </div>
     </section>
   `;
 }
@@ -760,7 +851,7 @@ function render() {
   root.innerHTML = `
     <main class="app-shell classroom-app" data-mode="${isTeacherMode ? "teacher" : "student"}">
       ${renderHero(lesson)}
-      ${state.phase === "idle" ? renderEntryCard(lesson, progress) : ""}
+      ${state.phase === "idle" ? renderKnowledgeGraph() : ""}
       ${state.phase !== "idle" ? renderClassroomStage(lesson, pkg) : ""}
     </main>
   `;
@@ -992,6 +1083,34 @@ function handleClick(event) {
           slideIndex,
         });
       }
+    }
+
+    if (action === "jump-to-point") {
+      const lessonIndex = Number(actionTarget.dataset.lessonIndex || 0);
+      const unitId = actionTarget.dataset.unitId;
+      const pointId = actionTarget.dataset.pointId;
+      updateState((current) =>
+        advanceFlow(current, {
+          type: "start-from-lesson",
+          lessonIndex,
+          warningJump: false,
+        }),
+      );
+      return;
+    }
+
+    if (action === "toggle-unit") {
+      const unitEl = actionTarget.closest(".kg-unit");
+      if (unitEl) {
+        const pointsEl = unitEl.querySelector(".kg-unit__points");
+        const toggleEl = unitEl.querySelector(".kg-unit__toggle");
+        if (pointsEl && toggleEl) {
+          const isHidden = pointsEl.style.display === "none";
+          pointsEl.style.display = isHidden ? "" : "none";
+          toggleEl.textContent = isHidden ? "▼" : "▶";
+        }
+      }
+      return;
     }
   }
 
