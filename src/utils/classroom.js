@@ -19,6 +19,7 @@ export function createClassroomState() {
     correctionStepIndex: 0,
     guideQuestions: [],
     warningJump: false,
+    isJumpLearn: false,
   };
 }
 
@@ -290,6 +291,18 @@ export function advanceFlow(state, event) {
           };
     case "restart":
       return createClassroomState();
+    case "skip-to-quiz":
+      return {
+        ...createClassroomState(),
+        lessonIndex: event.lessonIndex,
+        phase: "quizzing",
+        quizStepIndex: 0,
+        selectedQuizIndex: null,
+        lastQuizResult: null,
+        quizAttempt: 0,
+        // 标记为跳跃学习
+        isJumpLearn: true,
+      };
     default:
       return state;
   }

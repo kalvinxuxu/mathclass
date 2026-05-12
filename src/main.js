@@ -472,6 +472,9 @@ function renderEntryCard(lesson, progress = null) {
         <button class="secondary-button" type="button" data-action="start">
           从新课开始
         </button>
+        <button class="secondary-button" type="button" data-action="skip-to-quiz" data-lesson-index="${state.lessonIndex}">
+          跳过讲解
+        </button>
       </div>
     </section>
   `;
@@ -488,9 +491,14 @@ function renderEntryCard(lesson, progress = null) {
           <span>${lesson.nextPreview}</span>
         </div>
       </div>
-      <button class="primary-button" type="button" data-action="start">
-        开始今天的数学课
-      </button>
+      <div class="entry-card__actions">
+        <button class="primary-button" type="button" data-action="start">
+          开始今天的数学课
+        </button>
+        <button class="secondary-button" type="button" data-action="skip-to-quiz" data-lesson-index="${state.lessonIndex}">
+          跳过讲解
+        </button>
+      </div>
     </section>
   `;
 }
@@ -871,6 +879,17 @@ function handleClick(event) {
 
     if (action === "start") {
       updateState((current) => advanceFlow(current, { type: "start" }));
+      return;
+    }
+
+    if (action === "skip-to-quiz") {
+      const lessonIndex = Number(actionTarget.dataset.lessonIndex ?? state.lessonIndex);
+      updateState((current) =>
+        advanceFlow(current, {
+          type: "skip-to-quiz",
+          lessonIndex,
+        }),
+      );
       return;
     }
 
