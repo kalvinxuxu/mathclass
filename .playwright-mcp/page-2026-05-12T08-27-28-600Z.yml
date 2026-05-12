@@ -1,0 +1,12 @@
+- main [ref=e71]:
+  - generic [ref=e77]:
+    - generic [ref=e78]:
+      - generic [ref=e79]:
+        - generic [ref=e80]: 2 / 3
+        - generic [ref=e81]: 概念
+      - heading "平均分" [level=2] [ref=e82]
+      - paragraph [ref=e84]: 只有平均分，才能用分数准确表示每一份。
+      - generic [ref=e85]: 📝 没有平均分，就不能直接写分数。
+    - generic [ref=e86]:
+      - button "←" [ref=e87] [cursor=pointer]
+      - button "→" [ref=e88] [cursor=pointer]

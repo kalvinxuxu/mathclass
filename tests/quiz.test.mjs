@@ -62,7 +62,7 @@ test("validateQuestionBank catches missing levels and wrong counts", () => {
   );
 
   assert.equal(missingLevelErrors.includes("difficulty 2 must be an array"), true);
-  assert.equal(wrongCountErrors.includes("difficulty 3 must contain exactly 2 questions"), true);
+  assert.equal(wrongCountErrors.includes("difficulty 3 must contain 2-3 questions"), true);
 });
 
 test("validateQuestionBank rejects extra difficulty levels", () => {

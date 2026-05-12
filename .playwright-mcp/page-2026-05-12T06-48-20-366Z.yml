@@ -1,0 +1,80 @@
+- main [ref=e3]:
+  - generic [ref=e4]:
+    - generic [ref=e5]:
+      - paragraph [ref=e6]: Mathematics Classroom
+      - heading "小学数学 AI 课堂" [level=1] [ref=e7]
+      - paragraph [ref=e8]: 一个入口，一条线性课堂路径。AI 教师、幻灯片、交互看板和测验会围绕每个知识点形成完整学习闭环。
+    - generic [ref=e9]:
+      - strong [ref=e10]: 当前课次
+      - generic [ref=e11]: 第 1 / 7 课
+      - generic [ref=e12]: 分数的意义
+      - generic [ref=e13]: 准备进入
+      - generic [ref=e14]: 课前音频：已预生成
+  - region "课程路径" [ref=e15]:
+    - generic [ref=e16]:
+      - generic [ref=e17]: "1"
+      - generic [ref=e18]:
+        - strong [ref=e19]: 分数的意义
+        - paragraph [ref=e20]: undefined 年级 · undefined
+    - generic [ref=e21]:
+      - generic [ref=e22]: "2"
+      - generic [ref=e23]:
+        - strong [ref=e24]: 分数与除法
+        - paragraph [ref=e25]: undefined 年级 · undefined
+    - generic [ref=e26]:
+      - generic [ref=e27]: "3"
+      - generic [ref=e28]:
+        - strong [ref=e29]: 真分数和假分数
+        - paragraph [ref=e30]: undefined 年级 · undefined
+    - generic [ref=e31]:
+      - generic [ref=e32]: "4"
+      - generic [ref=e33]:
+        - strong [ref=e34]: 分数的基本性质
+        - paragraph [ref=e35]: undefined 年级 · undefined
+    - generic [ref=e36]:
+      - generic [ref=e37]: "5"
+      - generic [ref=e38]:
+        - strong [ref=e39]: 约分
+        - paragraph [ref=e40]: undefined 年级 · undefined
+    - generic [ref=e41]:
+      - generic [ref=e42]: "6"
+      - generic [ref=e43]:
+        - strong [ref=e44]: 通分
+        - paragraph [ref=e45]: undefined 年级 · undefined
+    - generic [ref=e46]:
+      - generic [ref=e47]: "7"
+      - generic [ref=e48]:
+        - strong [ref=e49]: 分数和小数的互化
+        - paragraph [ref=e50]: undefined 年级 · undefined
+  - generic [ref=e51]:
+    - generic [ref=e52]:
+      - heading "知识图谱导航" [level=2] [ref=e53]
+      - paragraph [ref=e54]: 选择知识点开始学习
+    - generic [ref=e56]:
+      - button "▼ 分数的意义和性质 0%" [ref=e57] [cursor=pointer]:
+        - generic [ref=e58]: ▼
+        - generic [ref=e59]: 分数的意义和性质
+        - generic [ref=e60]: 0%
+      - generic [ref=e61]:
+        - button "○ 分数的意义 当前" [ref=e62] [cursor=pointer]:
+          - generic [ref=e63]: ○
+          - generic [ref=e64]: 分数的意义
+          - generic [ref=e65]: 当前
+        - button "○ 分数与除法" [ref=e66] [cursor=pointer]:
+          - generic [ref=e67]: ○
+          - generic [ref=e68]: 分数与除法
+        - button "○ 真分数和假分数" [ref=e69] [cursor=pointer]:
+          - generic [ref=e70]: ○
+          - generic [ref=e71]: 真分数和假分数
+        - button "○ 分数的基本性质" [ref=e72] [cursor=pointer]:
+          - generic [ref=e73]: ○
+          - generic [ref=e74]: 分数的基本性质
+        - button "○ 约分" [ref=e75] [cursor=pointer]:
+          - generic [ref=e76]: ○
+          - generic [ref=e77]: 约分
+        - button "○ 通分" [ref=e78] [cursor=pointer]:
+          - generic [ref=e79]: ○
+          - generic [ref=e80]: 通分
+        - button "○ 分数和小数的互化" [ref=e81] [cursor=pointer]:
+          - generic [ref=e82]: ○
+          - generic [ref=e83]: 分数和小数的互化

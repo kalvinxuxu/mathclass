@@ -1,0 +1,13 @@
+- main [ref=e191]:
+  - generic [ref=e197]:
+    - generic [ref=e198]:
+      - generic [ref=e199]:
+        - generic [ref=e200]: 交互练习
+        - heading "把单位“1”平均分，再选择其中几份" [level=2] [ref=e201]
+        - paragraph [ref=e202]: 先确认整条分数条是单位“1”，再点亮其中 3 份。
+      - generic [ref=e203]:
+        - paragraph [ref=e214]: 3/8
+        - generic [ref=e215]: 💡 分母看总份数，分子看取了几份。
+    - generic [ref=e216]:
+      - button "重置" [ref=e217] [cursor=pointer]
+      - button "完成练习" [ref=e218] [cursor=pointer]

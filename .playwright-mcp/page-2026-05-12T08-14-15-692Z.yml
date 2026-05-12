@@ -1,0 +1,12 @@
+- main [ref=e89]:
+  - generic [ref=e95]:
+    - generic [ref=e96]:
+      - generic [ref=e97]:
+        - generic [ref=e98]: 3 / 3
+        - generic [ref=e99]: 特点
+      - heading "分子和分母" [level=2] [ref=e100]
+      - paragraph [ref=e102]: 分母表示平均分成几份，分子表示取了几份。
+      - generic [ref=e103]: 📝 先看分母，再看分子。
+    - generic [ref=e104]:
+      - button "←" [ref=e105] [cursor=pointer]
+      - button "完成" [active] [ref=e106] [cursor=pointer]

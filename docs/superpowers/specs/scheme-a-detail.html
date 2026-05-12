@@ -1,0 +1,794 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>方案A详细设计 - 全屏沉浸式</title>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;600;700&family=Noto+Sans+SC:wght@300;400;500;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #FFFBF5;
+      --bg-elevated: #FFFFFF;
+      --panel: #FFF5EC;
+      --panel-soft: #FFFBF5;
+      --text: #3D2C1E;
+      --muted: #8B7355;
+      --border: #F0E6D3;
+      --accent: #FF8C5A;
+      --accent-2: #FFD166;
+      --accent-soft: #FFF0E8;
+      --success: #6BBF7A;
+      --danger: #E57373;
+      --info: #7BBFFF;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: "Noto Sans SC", "PingFang SC", sans-serif;
+      background: #1a1a1a;
+      color: var(--text);
+      line-height: 1.6;
+      padding: 40px;
+    }
+
+    .page-header {
+      text-align: center;
+      margin-bottom: 60px;
+    }
+
+    .page-header h1 {
+      font-family: "Noto Serif SC", serif;
+      font-size: 2.5rem;
+      color: #fff;
+      margin-bottom: 12px;
+    }
+
+    .page-header p {
+      color: #888;
+      font-size: 1.1rem;
+    }
+
+    .phases-container {
+      max-width: 1400px;
+      margin: 0 auto;
+    }
+
+    .phase-section {
+      margin-bottom: 80px;
+    }
+
+    .phase-label {
+      display: inline-block;
+      background: var(--accent);
+      color: white;
+      padding: 6px 16px;
+      border-radius: 20px;
+      font-size: 0.8rem;
+      font-weight: 500;
+      margin-bottom: 20px;
+    }
+
+    .phone-frame {
+      width: 375px;
+      height: 812px;
+      background: var(--bg);
+      border-radius: 50px;
+      border: 12px solid #333;
+      overflow: hidden;
+      position: relative;
+      margin: 0 auto;
+      box-shadow: 0 40px 80px rgba(0,0,0,0.5);
+    }
+
+    .phone-notch {
+      position: absolute;
+      top: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 150px;
+      height: 30px;
+      background: #333;
+      border-radius: 0 0 20px 20px;
+      z-index: 100;
+    }
+
+    .phone-screen {
+      height: 100%;
+      padding: 50px 20px 30px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* 顶部进度指示器 */
+    .progress-dots {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 30px;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 4px;
+      background: var(--border);
+      transition: all 0.3s ease;
+    }
+
+    .dot.active {
+      width: 24px;
+      background: var(--accent);
+    }
+
+    .dot.completed {
+      background: var(--success);
+    }
+
+    /* 阶段1: AI讲解 */
+    .phase-ai {
+      background: linear-gradient(135deg, #FFF5EC 0%, #FFFBF5 100%);
+    }
+
+    .ai-avatar {
+      width: 80px;
+      height: 80px;
+      background: linear-gradient(135deg, var(--accent) 0%, #FF6B3D 100%);
+      border-radius: 50%;
+      margin: 0 auto 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2rem;
+      box-shadow: 0 8px 30px rgba(255, 140, 90, 0.3);
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.05); }
+    }
+
+    .ai-content {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      text-align: center;
+      padding: 0 10px;
+    }
+
+    .ai-title {
+      font-family: "Noto Serif SC", serif;
+      font-size: 1.8rem;
+      margin-bottom: 20px;
+      color: var(--text);
+    }
+
+    .ai-text {
+      font-size: 1rem;
+      color: var(--muted);
+      line-height: 1.9;
+      margin-bottom: 30px;
+    }
+
+    .ai-wave {
+      display: flex;
+      justify-content: center;
+      gap: 4px;
+      margin-bottom: 30px;
+    }
+
+    .wave-bar {
+      width: 4px;
+      height: 20px;
+      background: var(--accent);
+      border-radius: 2px;
+      animation: wave 1s ease-in-out infinite;
+    }
+
+    .wave-bar:nth-child(2) { animation-delay: 0.1s; }
+    .wave-bar:nth-child(3) { animation-delay: 0.2s; }
+    .wave-bar:nth-child(4) { animation-delay: 0.3s; }
+    .wave-bar:nth-child(5) { animation-delay: 0.4s; }
+
+    @keyframes wave {
+      0%, 100% { height: 8px; }
+      50% { height: 24px; }
+    }
+
+    .ai-actions {
+      display: flex;
+      gap: 12px;
+    }
+
+    .btn {
+      flex: 1;
+      padding: 14px 20px;
+      border-radius: 14px;
+      font-size: 0.95rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      border: none;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: white;
+      box-shadow: 0 4px 16px rgba(255, 140, 90, 0.3);
+    }
+
+    .btn-primary:hover {
+      background: #FF6B3D;
+      transform: translateY(-2px);
+    }
+
+    .btn-secondary {
+      background: var(--bg-elevated);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .btn-secondary:hover {
+      background: var(--panel-soft);
+    }
+
+    /* 阶段2: 幻灯片 */
+    .phase-slides {
+      background: linear-gradient(180deg, #FFFBF5 0%, #FFF8F0 100%);
+    }
+
+    .slide-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+
+    .slide-num {
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .slide-type {
+      font-size: 0.75rem;
+      color: var(--accent);
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+    }
+
+    .slide-content {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .slide-title {
+      font-family: "Noto Serif SC", serif;
+      font-size: 1.6rem;
+      margin-bottom: 24px;
+      color: var(--text);
+    }
+
+    .slide-body {
+      background: var(--bg-elevated);
+      border-radius: 20px;
+      padding: 24px;
+      margin-bottom: 20px;
+      border: 1px solid var(--border);
+      box-shadow: 0 4px 20px rgba(61, 44, 30, 0.06);
+    }
+
+    .slide-body p {
+      font-size: 1.1rem;
+      line-height: 1.8;
+      color: var(--text);
+    }
+
+    .slide-note {
+      font-size: 0.85rem;
+      color: var(--muted);
+      font-style: italic;
+    }
+
+    .slide-nav {
+      display: flex;
+      justify-content: center;
+      gap: 16px;
+    }
+
+    .slide-btn {
+      width: 50px;
+      height: 50px;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      background: var(--bg-elevated);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 1.2rem;
+    }
+
+    .slide-btn.primary {
+      background: var(--accent);
+      color: white;
+      border: none;
+    }
+
+    /* 阶段3: 交互练习 */
+    .phase-interact {
+      background: linear-gradient(135deg, #F0FFF4 0%, #FFFBF5 100%);
+    }
+
+    .interact-header {
+      margin-bottom: 20px;
+    }
+
+    .interact-label {
+      font-size: 0.75rem;
+      color: var(--success);
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      margin-bottom: 8px;
+    }
+
+    .interact-title {
+      font-family: "Noto Serif SC", serif;
+      font-size: 1.3rem;
+      margin-bottom: 8px;
+    }
+
+    .interact-prompt {
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+
+    .interact-board {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .board-container {
+      background: var(--bg-elevated);
+      border-radius: 20px;
+      padding: 20px;
+      margin-bottom: 20px;
+      border: 1px solid var(--border);
+    }
+
+    .board-cells {
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      gap: 6px;
+      margin-bottom: 16px;
+    }
+
+    .board-cell {
+      aspect-ratio: 1;
+      background: var(--panel-soft);
+      border-radius: 8px;
+      border: 2px solid var(--border);
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .board-cell.selected {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+    }
+
+    .board-cell.correct {
+      background: #E8F5E9;
+      border-color: var(--success);
+    }
+
+    .board-label {
+      text-align: center;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .interact-hint {
+      background: #FFF9E6;
+      border-radius: 12px;
+      padding: 12px 16px;
+      font-size: 0.85rem;
+      color: #8B6914;
+      margin-bottom: 20px;
+    }
+
+    /* 阶段4: 测验 */
+    .phase-quiz {
+      background: linear-gradient(135deg, #E8F4FF 0%, #FFFBF5 100%);
+    }
+
+    .quiz-header {
+      text-align: center;
+      margin-bottom: 24px;
+    }
+
+    .quiz-progress {
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    .quiz-difficulty {
+      display: inline-block;
+      padding: 4px 12px;
+      border-radius: 20px;
+      font-size: 0.75rem;
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .quiz-question {
+      background: var(--bg-elevated);
+      border-radius: 20px;
+      padding: 24px;
+      margin-bottom: 20px;
+      border: 1px solid var(--border);
+      text-align: center;
+    }
+
+    .quiz-question p {
+      font-size: 1.1rem;
+      line-height: 1.7;
+      margin-bottom: 20px;
+    }
+
+    .quiz-options {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .quiz-option {
+      padding: 14px;
+      border-radius: 12px;
+      border: 2px solid var(--border);
+      background: var(--bg-elevated);
+      text-align: center;
+      cursor: pointer;
+      font-size: 0.95rem;
+      transition: all 0.2s ease;
+    }
+
+    .quiz-option:hover {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .quiz-option.selected {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .quiz-actions {
+      display: flex;
+      gap: 12px;
+      margin-top: auto;
+    }
+
+    /* 底部导航 */
+    .bottom-nav {
+      display: flex;
+      justify-content: center;
+      gap: 24px;
+      padding: 16px;
+      background: var(--bg-elevated);
+      border-top: 1px solid var(--border);
+    }
+
+    .nav-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      font-size: 0.7rem;
+      color: var(--muted);
+      cursor: pointer;
+      padding: 8px 16px;
+      border-radius: 12px;
+      transition: all 0.2s ease;
+    }
+
+    .nav-item.active {
+      color: var(--accent);
+    }
+
+    .nav-item .icon {
+      font-size: 1.2rem;
+    }
+
+    /* 设计说明 */
+    .design-notes {
+      max-width: 1000px;
+      margin: 60px auto 0;
+      background: #222;
+      border-radius: 24px;
+      padding: 40px;
+    }
+
+    .design-notes h3 {
+      color: #fff;
+      font-family: "Noto Serif SC", serif;
+      margin-bottom: 24px;
+      font-size: 1.4rem;
+    }
+
+    .notes-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 24px;
+    }
+
+    .note-card {
+      background: #2a2a2a;
+      border-radius: 16px;
+      padding: 24px;
+    }
+
+    .note-card h4 {
+      color: var(--accent);
+      margin-bottom: 12px;
+      font-size: 1rem;
+    }
+
+    .note-card p {
+      color: #aaa;
+      font-size: 0.9rem;
+      line-height: 1.7;
+    }
+
+    /* 切换动画说明 */
+    .transition-demo {
+      max-width: 800px;
+      margin: 60px auto 0;
+      text-align: center;
+    }
+
+    .transition-demo h3 {
+      color: #fff;
+      font-family: "Noto Serif SC", serif;
+      margin-bottom: 20px;
+    }
+
+    .transition-demo p {
+      color: #888;
+      font-size: 0.95rem;
+    }
+
+    .transition-flow {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 20px;
+      margin-top: 30px;
+    }
+
+    .flow-step {
+      background: #2a2a2a;
+      padding: 16px 24px;
+      border-radius: 12px;
+      color: #fff;
+      font-size: 0.9rem;
+    }
+
+    .flow-arrow {
+      color: var(--accent);
+      font-size: 1.5rem;
+    }
+  </style>
+</head>
+<body>
+
+<div class="page-header">
+  <h1>方案A：全屏沉浸式</h1>
+  <p>每个学习阶段独占全屏，注意力完全集中，像翻书一样平滑切换</p>
+</div>
+
+<div class="phases-container">
+
+  <!-- 阶段1: AI讲解 -->
+  <div class="phase-section">
+    <span class="phase-label">阶段 1</span>
+    <div class="phone-frame">
+      <div class="phone-notch"></div>
+      <div class="phone-screen phase-ai">
+        <div class="progress-dots">
+          <div class="dot active"></div>
+          <div class="dot"></div>
+          <div class="dot"></div>
+          <div class="dot"></div>
+        </div>
+
+        <div class="ai-avatar">👩‍🏫</div>
+
+        <div class="ai-content">
+          <h2 class="ai-title">分数的意义</h2>
+          <p class="ai-text">
+            把一个整体看作单位"1"，平均分成若干份，取其中几份的数叫做分数。
+          </p>
+
+          <div class="ai-wave">
+            <div class="wave-bar"></div>
+            <div class="wave-bar"></div>
+            <div class="wave-bar"></div>
+            <div class="wave-bar"></div>
+            <div class="wave-bar"></div>
+          </div>
+        </div>
+
+        <div class="ai-actions">
+          <button class="btn btn-secondary">跳过讲解</button>
+          <button class="btn btn-primary">继续</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 阶段2: 幻灯片 -->
+  <div class="phase-section">
+    <span class="phase-label">阶段 2</span>
+    <div class="phone-frame">
+      <div class="phone-notch"></div>
+      <div class="phone-screen phase-slides">
+        <div class="progress-dots">
+          <div class="dot completed"></div>
+          <div class="dot active"></div>
+          <div class="dot"></div>
+          <div class="dot"></div>
+        </div>
+
+        <div class="slide-header">
+          <span class="slide-num">2 / 5</span>
+          <span class="slide-type">概念</span>
+        </div>
+
+        <div class="slide-content">
+          <h2 class="slide-title">分数的组成</h2>
+
+          <div class="slide-body">
+            <p>分数由分子和分母组成。分母表示平均分成的份数，分子表示取的份数。</p>
+          </div>
+
+          <p class="slide-note">📝 记住：分母在下面，分子在上面</p>
+        </div>
+
+        <div class="slide-nav">
+          <button class="slide-btn">←</button>
+          <button class="slide-btn primary">→</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 阶段3: 交互练习 -->
+  <div class="phase-section">
+    <span class="phase-label">阶段 3</span>
+    <div class="phone-frame">
+      <div class="phone-notch"></div>
+      <div class="phone-screen phase-interact">
+        <div class="progress-dots">
+          <div class="dot completed"></div>
+          <div class="dot completed"></div>
+          <div class="dot active"></div>
+          <div class="dot"></div>
+        </div>
+
+        <div class="interact-header">
+          <div class="interact-label">交互练习</div>
+          <h2 class="interact-title">点亮分数条</h2>
+          <p class="interact-prompt">根据题目，点击正确的位置</p>
+        </div>
+
+        <div class="interact-board">
+          <div class="board-container">
+            <div class="board-cells">
+              <div class="board-cell selected"></div>
+              <div class="board-cell selected"></div>
+              <div class="board-cell selected"></div>
+              <div class="board-cell"></div>
+              <div class="board-cell"></div>
+              <div class="board-cell"></div>
+              <div class="board-cell"></div>
+              <div class="board-cell"></div>
+            </div>
+            <p class="board-label">3/8 — 点击了 3 份</p>
+          </div>
+
+          <div class="interact-hint">
+            💡 提示：分母是8，所以要平均分成8份；分子是3，所以要点亮3份
+          </div>
+        </div>
+
+        <div class="ai-actions">
+          <button class="btn btn-secondary">重置</button>
+          <button class="btn btn-primary">完成练习</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 阶段4: 测验 -->
+  <div class="phase-section">
+    <span class="phase-label">阶段 4</span>
+    <div class="phone-frame">
+      <div class="phone-notch"></div>
+      <div class="phone-screen phase-quiz">
+        <div class="progress-dots">
+          <div class="dot completed"></div>
+          <div class="dot completed"></div>
+          <div class="dot completed"></div>
+          <div class="dot active"></div>
+        </div>
+
+        <div class="quiz-header">
+          <p class="quiz-progress">第 1 题 / 共 3 题</p>
+          <span class="quiz-difficulty">⭐⭐⭐ 轻度变式</span>
+        </div>
+
+        <div class="quiz-question">
+          <p>把一个圆平均分成4份，取了3份，这个分数是多少？</p>
+
+          <div class="quiz-options">
+            <div class="quiz-option selected">1/4</div>
+            <div class="quiz-option">3/4</div>
+            <div class="quiz-option">4/3</div>
+            <div class="quiz-option">1/3</div>
+          </div>
+        </div>
+
+        <div class="quiz-actions" style="margin-top: auto;">
+          <button class="btn btn-primary" style="flex: 1;">确认答案</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- 设计说明 -->
+<div class="design-notes">
+  <h3>设计要点</h3>
+  <div class="notes-grid">
+    <div class="note-card">
+      <h4>🎯 全屏聚焦</h4>
+      <p>每个阶段只显示相关内容，消除视觉干扰，让学生专注当前任务。</p>
+    </div>
+    <div class="note-card">
+      <h4>📊 进度可见</h4>
+      <p>顶部圆点指示器清晰显示学习进度，完成的阶段变绿色，当前阶段高亮。</p>
+    </div>
+    <div class="note-card">
+      <h4>🎬 平滑过渡</h4>
+      <p>阶段之间使用平滑动画切换，像翻书一样自然流畅。</p>
+    </div>
+  </div>
+</div>
+
+<!-- 切换流程 -->
+<div class="transition-demo">
+  <h3>学习流程</h3>
+  <div class="transition-flow">
+    <div class="flow-step">📚 AI讲解</div>
+    <span class="flow-arrow">→</span>
+    <div class="flow-step">📖 幻灯片</div>
+    <span class="flow-arrow">→</span>
+    <div class="flow-step">✏️ 交互练习</div>
+    <span class="flow-arrow">→</span>
+    <div class="flow-step">📝 课堂测验</div>
+    <span class="flow-arrow">→</span>
+    <div class="flow-step">✅ 完成</div>
+  </div>
+  <p style="margin-top: 20px; color: #666;">可随时点击顶部圆点切换阶段</p>
+</div>
+
+</body>
+</html>

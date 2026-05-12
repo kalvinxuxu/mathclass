@@ -1,0 +1,14 @@
+- main [ref=e203]:
+  - generic [ref=e209]:
+    - generic [ref=e210]:
+      - generic [ref=e211]:
+        - generic [ref=e212]: 第 1 题 / 共 3 题
+        - generic [ref=e213]: ⭐ 概念识别
+      - paragraph [ref=e215]: 分数中的分母表示什么？
+      - generic [ref=e216]:
+        - generic [ref=e217] [cursor=pointer]: 平均分成几份
+        - generic [ref=e218] [cursor=pointer]: 取了几份
+        - generic [ref=e219] [cursor=pointer]: 还剩几份
+        - generic [ref=e220] [cursor=pointer]: 几个整体
+      - generic [ref=e221]: ✓ 回答正确！
+    - button "确认答案" [ref=e223] [cursor=pointer]

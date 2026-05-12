@@ -35,13 +35,13 @@ test("curriculum exposes the Renjiao grade 5 lower-volume fraction unit", () => 
 
 test("buildLessonPackage normalizes fraction unit lesson content", () => {
   const pkg = buildLessonPackage(lessons[0]);
-  assert.equal(pkg.curriculumId, "renjiao-grade5-volume2");
+  assert.equal(pkg.curriculumId, "renjiao-grade5-volume1");
   assert.equal(pkg.unitId, "fraction-meaning-and-properties");
   assert.equal(pkg.knowledgePointId, "fraction-meaning");
   assert.equal(pkg.slides.length, 3);
   assert.equal(pkg.slides[0].order, 1);
   assert.equal(pkg.interaction.conceptAction.includes("平均分"), true);
-  assert.equal(pkg.questionBank[1].length, 2);
+  assert.equal(pkg.questionBank[1].length, 3);
   assert.equal(pkg.quizChain.length, 3);
   assert.deepEqual(pkg.quizChain.map((question) => question.step), [1, 2, 3]);
   assert.deepEqual(pkg.quizChain.map((question) => question.difficulty), [1, 2, 3]);
