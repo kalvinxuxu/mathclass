@@ -1404,3 +1404,119 @@ input {
   max-width: 400px;
   margin: 0 auto;
 }
+
+/* ========== 测验阶段 ========== */
+
+.phase-container--quiz {
+  background: linear-gradient(135deg, #E8F4FF 0%, var(--bg) 100%);
+}
+
+.quiz-header {
+  text-align: center;
+  margin-bottom: 24px;
+  width: 100%;
+  max-width: 500px;
+}
+
+.quiz-progress {
+  font-size: 0.9rem;
+  color: var(--muted);
+  display: block;
+  margin-bottom: 8px;
+}
+
+.quiz-difficulty {
+  display: inline-block;
+  padding: 4px 14px;
+  border-radius: 20px;
+  font-size: 0.8rem;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.quiz-question {
+  background: var(--bg-elevated);
+  border-radius: 20px;
+  padding: 28px;
+  margin-bottom: 20px;
+  border: 1px solid var(--border);
+  width: 100%;
+  max-width: 500px;
+}
+
+.quiz-question p {
+  font-size: 1.15rem;
+  line-height: 1.7;
+  color: var(--text);
+  text-align: center;
+}
+
+.quiz-options {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  width: 100%;
+  max-width: 500px;
+}
+
+.quiz-option {
+  padding: 16px;
+  border-radius: 14px;
+  border: 2px solid var(--border);
+  background: var(--bg-elevated);
+  text-align: center;
+  cursor: pointer;
+  font-size: 0.95rem;
+  transition: all 0.2s ease;
+}
+
+.quiz-option:hover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.quiz-option--selected {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.quiz-option--correct {
+  border-color: var(--success);
+  background: #E8F5E9;
+}
+
+.quiz-option--wrong {
+  border-color: var(--danger);
+  background: #FFEBEE;
+}
+
+.quiz-feedback {
+  margin-top: 20px;
+  padding: 16px 20px;
+  border-radius: 14px;
+  font-size: 0.95rem;
+  text-align: center;
+  width: 100%;
+  max-width: 500px;
+}
+
+.quiz-feedback--correct {
+  background: #E8F5E9;
+  color: var(--success);
+}
+
+.quiz-feedback--wrong {
+  background: #FFEBEE;
+  color: var(--danger);
+}
+
+.quiz-explanation {
+  margin-top: 8px;
+  font-size: 0.85rem;
+  opacity: 0.9;
+}
+
+.phase-actions .btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}

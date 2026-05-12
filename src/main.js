@@ -1047,7 +1047,60 @@ function renderInteractPhase(lesson, pkg) {
 }
 
 function renderQuizPhase(lesson, pkg) {
-  return `<div class="phase-container phase-container--quiz"><div class="phase-content"><h2>测验</h2></div></div>`;
+  const quizChain = pkg.quizChain.length > 0 ? pkg.quizChain : [pkg.quiz];
+  const quizStepIndex = Math.min(state.quizStepIndex, quizChain.length - 1);
+  const activeQuiz = quizChain[quizStepIndex];
+  const difficultyLabels = ["", "⭐ 概念识别", "⭐⭐ 直接套用", "⭐⭐⭐ 轻度变式", "⭐⭐⭐⭐ 多步判断", "⭐⭐⭐⭐⭐ 综合易错"];
+
+  if (!activeQuiz) {
+    return renderSummaryPhase(lesson, pkg);
+  }
+
+  return `
+    <div class="phase-container phase-container--quiz">
+      <div class="phase-content">
+        <div class="quiz-header">
+          <span class="quiz-progress">第 ${quizStepIndex + 1} 题 / 共 ${quizChain.length} 题</span>
+          <span class="quiz-difficulty">${difficultyLabels[activeQuiz.difficulty] || ""}</span>
+        </div>
+
+        <div class="quiz-question">
+          <p>${activeQuiz.question || activeQuiz.prompt}</p>
+        </div>
+
+        <div class="quiz-options">
+          ${activeQuiz.options.map((option, index) => `
+            <div
+              class="quiz-option ${state.selectedQuizIndex === index ? "quiz-option--selected" : ""}"
+              data-action="select-quiz-option"
+              data-option-index="${index}"
+            >
+              ${option}
+            </div>
+          `).join("")}
+        </div>
+
+        ${state.lastQuizResult ? `
+          <div class="quiz-feedback ${state.lastQuizResult.correct ? "quiz-feedback--correct" : "quiz-feedback--wrong"}">
+            ${state.lastQuizResult.correct ? "✓ 回答正确！" : "✗ 回答错误"}
+            ${!state.lastQuizResult.correct && activeQuiz.explanation ? `
+              <p class="quiz-explanation">${activeQuiz.explanation}</p>
+            ` : ""}
+          </div>
+        ` : ""}
+      </div>
+
+      <div class="phase-actions">
+        <button
+          class="btn btn--primary"
+          data-action="submit-quiz"
+          ${state.selectedQuizIndex === null ? "disabled" : ""}
+        >
+          确认答案
+        </button>
+      </div>
+    </div>
+  `;
 }
 
 function renderSummaryPhase(lesson, pkg) {
