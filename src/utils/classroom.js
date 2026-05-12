@@ -20,6 +20,8 @@ export function createClassroomState() {
     guideQuestions: [],
     warningJump: false,
     isJumpLearn: false,
+    learnMode: "full",
+    selectedUnitId: null,
   };
 }
 
@@ -120,10 +122,13 @@ export function advanceFlow(state, event) {
     case "start":
       return {
         ...createClassroomState(),
-        phase: "introducing",
+        phase: state.learnMode === "skip" ? "quizzing" : "introducing",
+        lessonIndex: state.lessonIndex,
+        learnMode: state.learnMode,
       };
     case "start-from-lesson": {
       const targetIndex = event.lessonIndex ?? 0;
+      const learnMode = event.learnMode ?? "full";
       // Check for incomplete prerequisite points if warningJump is being set
       let warningJump = false;
       if (event.warningJump === undefined) {
@@ -135,7 +140,8 @@ export function advanceFlow(state, event) {
       return {
         ...createClassroomState(),
         lessonIndex: targetIndex,
-        phase: "introducing",
+        phase: learnMode === "skip" ? "quizzing" : "introducing",
+        learnMode,
         warningJump,
       };
     }
@@ -263,9 +269,10 @@ export function advanceFlow(state, event) {
     case "next-lesson":
       return event.hasNextLesson
         ? {
-            ...state,
-            phase: "introducing",
+            ...createClassroomState(),
             lessonIndex: state.lessonIndex + 1,
+            phase: state.learnMode === "skip" ? "quizzing" : "introducing",
+            learnMode: state.learnMode,
             slideIndex: 0,
             selectedCells: [],
             selectedQuizIndex: null,
@@ -296,6 +303,7 @@ export function advanceFlow(state, event) {
         ...createClassroomState(),
         lessonIndex: event.lessonIndex,
         phase: "quizzing",
+        learnMode: "skip",
         quizStepIndex: 0,
         selectedQuizIndex: null,
         lastQuizResult: null,
