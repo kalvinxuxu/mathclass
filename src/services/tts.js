@@ -19,7 +19,7 @@ const minimaxBaseUrl =
   "https://api.minimaxi.com";
 const minimaxModel = process.env.MINIMAX_TTS_MODEL || loadedEnv.MINIMAX_TTS_MODEL || "speech-2.8-hd";
 const minimaxVoiceId =
-  process.env.MINIMAX_TTS_VOICE_ID || loadedEnv.MINIMAX_TTS_VOICE_ID || "female-chengshu";
+  process.env.MINIMAX_TTS_VOICE_ID || loadedEnv.MINIMAX_TTS_VOICE_ID || "female-yu";
 const minimaxAudioFormat =
   process.env.MINIMAX_TTS_AUDIO_FORMAT || loadedEnv.MINIMAX_TTS_AUDIO_FORMAT || "mp3";
 
