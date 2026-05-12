@@ -47,8 +47,8 @@ export function validateQuestionBank(questionBank) {
       continue;
     }
 
-    if (questions.length !== 2) {
-      errors.push(`difficulty ${level.stars} must contain exactly 2 questions`);
+    if (questions.length < 2 || questions.length > 3) {
+      errors.push(`difficulty ${level.stars} must contain 2-3 questions`);
     }
 
     questions.forEach((question, index) => {
