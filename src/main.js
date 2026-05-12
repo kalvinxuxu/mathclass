@@ -362,6 +362,11 @@ function renderHero(lesson) {
         <span>${getPhaseLabel(state.phase)}</span>
         <span>课前音频：${getWarmStateLabel(narrationWarmState)}</span>
       </div>
+      <div class="hero__actions">
+        <button class="primary-button" type="button" data-action="start">
+          开始学习
+        </button>
+      </div>
     </header>
     <section class="course-path" aria-label="课程路径">
       ${coursePath}
@@ -1231,6 +1236,17 @@ function handleClick(event) {
       return;
     }
 
+    if (action === "finish-slides") {
+      updateState((current) =>
+        advanceFlow(current, {
+          type: "next-slide",
+          isLastSlide: true,
+          slideCount: pkg.slides.length,
+        }),
+      );
+      return;
+    }
+
     if (action === "pause-voice") {
       voice.pause();
       return;
@@ -1264,6 +1280,25 @@ function handleClick(event) {
     if (action === "set-board-template") {
       updateState((current) =>
         setBoardTemplateOverride(current, actionTarget.dataset.templateKey || ""),
+      );
+      return;
+    }
+
+    if (action === "reset-board") {
+      setState({
+        ...state,
+        selectedCells: [],
+      });
+      return;
+    }
+
+    if (action === "submit-board") {
+      voice.cancel();
+      updateState((current) =>
+        advanceFlow(current, {
+          type: "enter-quiz",
+          boardSolved: isBoardSolved(state.selectedCells, lesson.interaction.targetCount),
+        }),
       );
       return;
     }
@@ -1470,9 +1505,9 @@ function handleClick(event) {
     return;
   }
 
-  const answerTarget = target.closest("[data-answer-index]");
+  const answerTarget = target.closest("[data-answer-index], [data-option-index]");
   if (answerTarget instanceof HTMLElement && (state.phase === "quizzing" || state.phase === "correcting") && !state.lastQuizResult?.correct) {
-    const answerIndex = Number(answerTarget.dataset.answerIndex);
+    const answerIndex = Number(answerTarget.dataset.answerIndex ?? answerTarget.dataset.optionIndex);
     setState({
       ...state,
       selectedQuizIndex: answerIndex,
