@@ -329,48 +329,106 @@ function warmNarrationLibrary() {
   return narrationWarmPromise;
 }
 
-function renderHero(lesson) {
-  const coursePath = lessons
-    .map((item, index) => {
-      const isActive = index === state.lessonIndex;
-      const isDone = state.completedLessons.includes(index);
+function renderHomeScreen() {
+  const currentLessonIndex = state.lessonIndex;
+  const graph = getKnowledgeGraph() || { units: [] };
+
+  const unitBlocks = curriculum.units.map((unit) => {
+    const progress = getUnitProgress(unit.id);
+
+    // Calculate completed points count
+    const completedPoints = unit.knowledgePoints.filter((point) => {
+      const lessonIndex = point.sequence - 1;
+      return state.completedLessons.includes(lessonIndex);
+    }).length;
+    const totalPoints = unit.knowledgePoints.length;
+
+    const pointItems = unit.knowledgePoints.map((point) => {
+      const lessonIndex = point.sequence - 1;
+      const isCompleted = state.completedLessons.includes(lessonIndex);
+      const isInProgress = lessonIndex === currentLessonIndex;
+      const status = isCompleted ? "completed" : (isInProgress ? "in-progress" : "not-started");
+      const statusIcon = getStatusIcon(status);
+
       return `
-        <div class="course-step ${isActive ? "is-active" : ""} ${isDone ? "is-complete" : ""}">
-          <span class="course-step__index">${index + 1}</span>
-          <div>
-            <strong>${item.title}</strong>
-            <p>${item.grade} 年级 · ${item.subject === "math" ? "数学" : item.subject}</p>
-          </div>
-        </div>
+        <button
+          type="button"
+          class="kg-point ${status}"
+          data-action="jump-to-lesson"
+          data-unit-id="${unit.id}"
+          data-point-id="${point.id}"
+          data-lesson-index="${lessonIndex}"
+        >
+          <span class="kg-point__icon">${statusIcon}</span>
+          <span class="kg-point__title">${point.title}</span>
+          ${isInProgress ? '<span class="kg-point__badge">当前</span>' : ""}
+        </button>
       `;
-    })
-    .join("");
+    }).join("");
+
+    return `
+      <div class="kg-unit" data-unit-id="${unit.id}">
+        <button
+          type="button"
+          class="kg-unit__header"
+          data-action="toggle-unit"
+          data-unit-id="${unit.id}"
+        >
+          <span class="kg-unit__toggle">▼</span>
+          <span class="kg-unit__title">${unit.title}</span>
+          <span class="kg-unit__progress">${completedPoints}/${totalPoints} 知识点</span>
+        </button>
+        <div class="kg-unit__points">
+          ${pointItems}
+        </div>
+      </div>
+    `;
+  }).join("");
 
   return `
-    <header class="hero">
-      <div class="hero__copy">
-        <p class="eyebrow">Mathematics Classroom</p>
-        <h1>小学数学 AI 课堂</h1>
-        <p class="hero__subtitle">
-          一个入口，一条线性课堂路径。AI 教师、幻灯片、交互看板和测验会围绕每个知识点形成完整学习闭环。
-        </p>
+    <div class="home-screen">
+      <header class="home-header">
+        <h1 class="home-title">小学数学 AI 课堂</h1>
+        <p class="home-subtitle">五年级上册 · 人教版</p>
+      </header>
+      <section class="knowledge-graph">
+        <div class="kg-body">
+          ${unitBlocks}
+        </div>
+      </section>
+    </div>
+    <div class="mode-selector" id="mode-selector" style="display: none;">
+      <div class="mode-selector__content">
+        <h3 class="mode-selector__title">选择学习模式</h3>
+        <p class="mode-selector__point-name" id="selected-point-name"></p>
+        <div class="mode-selector__buttons">
+          <button
+            type="button"
+            class="mode-btn"
+            data-action="select-learn-mode"
+            data-mode="full"
+          >
+            <span class="mode-btn__icon">📖</span>
+            <span class="mode-btn__label">完整学习</span>
+            <span class="mode-btn__desc">讲解 → 练习 → 测验</span>
+          </button>
+          <button
+            type="button"
+            class="mode-btn"
+            data-action="select-learn-mode"
+            data-mode="quiz-only"
+          >
+            <span class="mode-btn__icon">📝</span>
+            <span class="mode-btn__label">直接测验</span>
+            <span class="mode-btn__desc">跳过讲解，直接挑战</span>
+          </button>
+        </div>
+        <div class="mode-selector__actions">
+          <button class="btn btn--secondary" data-action="cancel-mode-select">取消</button>
+          <button class="btn btn--primary" data-action="start-learning" id="start-learning-btn" disabled>开始学习</button>
+        </div>
       </div>
-      <div class="hero__note">
-        <strong>当前课次</strong>
-        <span>${getLessonProgressText(state.lessonIndex, getLessonCount())}</span>
-        <span>${lesson.title}</span>
-        <span>${getPhaseLabel(state.phase)}</span>
-        <span>课前音频：${getWarmStateLabel(narrationWarmState)}</span>
-      </div>
-      <div class="hero__actions">
-        <button class="primary-button" type="button" data-action="start">
-          开始学习
-        </button>
-      </div>
-    </header>
-    <section class="course-path" aria-label="课程路径">
-      ${coursePath}
-    </section>
+    </div>
   `;
 }
 
@@ -893,7 +951,7 @@ function renderPhaseProgressDots() {
 function renderCurrentPhase(lesson, pkg) {
   switch (state.phase) {
     case "idle":
-      return renderHero(lesson);
+      return renderHomeScreen();
     case "introducing":
     case "explaining":
       return renderSlidePhase(lesson, pkg);
@@ -1453,6 +1511,99 @@ function handleClick(event) {
           warningJump: false,
         }),
       );
+      return;
+    }
+
+    if (action === "jump-to-lesson") {
+      const lessonIndex = Number(actionTarget.dataset.lessonIndex || 0);
+      const unitId = actionTarget.dataset.unitId;
+      const pointId = actionTarget.dataset.pointId;
+      const pointTitle = actionTarget.querySelector(".kg-point__title")?.textContent || "";
+
+      // Store selection in state
+      setState({
+        ...state,
+        selectedUnitId: unitId,
+        selectedPointId: pointId,
+        selectedLessonIndex: lessonIndex,
+        selectedLearnMode: null,
+      });
+
+      // Show mode selector
+      const modeSelector = document.getElementById("mode-selector");
+      const pointNameEl = document.getElementById("selected-point-name");
+      const startBtn = document.getElementById("start-learning-btn");
+      if (modeSelector && pointNameEl && startBtn) {
+        pointNameEl.textContent = pointTitle;
+        startBtn.disabled = true;
+        modeSelector.style.display = "flex";
+        // Clear selected mode
+        document.querySelectorAll(".mode-btn").forEach((btn) => btn.classList.remove("is-selected"));
+      }
+      return;
+    }
+
+    if (action === "select-learn-mode") {
+      const mode = actionTarget.dataset.mode;
+      setState({
+        ...state,
+        selectedLearnMode: mode,
+      });
+
+      // Update button UI
+      document.querySelectorAll(".mode-btn").forEach((btn) => btn.classList.remove("is-selected"));
+      actionTarget.classList.add("is-selected");
+
+      // Enable start button
+      const startBtn = document.getElementById("start-learning-btn");
+      if (startBtn) {
+        startBtn.disabled = false;
+      }
+      return;
+    }
+
+    if (action === "cancel-mode-select") {
+      const modeSelector = document.getElementById("mode-selector");
+      if (modeSelector) {
+        modeSelector.style.display = "none";
+      }
+      setState({
+        ...state,
+        selectedUnitId: null,
+        selectedPointId: null,
+        selectedLessonIndex: null,
+        selectedLearnMode: null,
+      });
+      return;
+    }
+
+    if (action === "start-learning") {
+      const lessonIndex = state.selectedLessonIndex;
+      const learnMode = state.selectedLearnMode || "full";
+
+      // Hide mode selector
+      const modeSelector = document.getElementById("mode-selector");
+      if (modeSelector) {
+        modeSelector.style.display = "none";
+      }
+
+      // If quiz-only mode, skip to quiz
+      if (learnMode === "quiz-only") {
+        updateState((current) =>
+          advanceFlow(current, {
+            type: "skip-to-quiz",
+            lessonIndex,
+          }),
+        );
+      } else {
+        updateState((current) =>
+          advanceFlow(current, {
+            type: "start-from-lesson",
+            lessonIndex,
+            learnMode,
+          }),
+        );
+      }
       return;
     }
 

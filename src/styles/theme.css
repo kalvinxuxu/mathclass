@@ -20,3 +20,252 @@
     "Microsoft YaHei",
     sans-serif;
 }
+
+/* Home Screen */
+.home-screen {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 24px;
+}
+
+.home-header {
+  text-align: center;
+  margin-bottom: 32px;
+}
+
+.home-title {
+  font-size: 24px;
+  font-weight: 600;
+  color: var(--text);
+  margin: 0 0 8px 0;
+}
+
+.home-subtitle {
+  font-size: 14px;
+  color: var(--muted);
+  margin: 0;
+}
+
+/* Knowledge Graph */
+.knowledge-graph {
+  background: var(--bg-elevated);
+  border-radius: 12px;
+  padding: 16px;
+}
+
+.kg-unit {
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 16px;
+  margin-bottom: 12px;
+}
+
+.kg-unit:last-child {
+  margin-bottom: 0;
+}
+
+.kg-unit__header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: none;
+  border: none;
+  width: 100%;
+  cursor: pointer;
+  padding: 0;
+  text-align: left;
+}
+
+.kg-unit__header:hover {
+  opacity: 0.8;
+}
+
+.kg-unit__toggle {
+  font-size: 12px;
+  color: var(--muted);
+  width: 16px;
+}
+
+.kg-unit__title {
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--text);
+  flex: 1;
+}
+
+.kg-unit__progress {
+  font-size: 13px;
+  color: var(--muted);
+  background: var(--panel-soft);
+  padding: 4px 10px;
+  border-radius: 12px;
+}
+
+.kg-unit__points {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.kg-point {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 12px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: #fff;
+  cursor: pointer;
+  font-size: 14px;
+  color: var(--text);
+  transition: all 0.2s ease;
+}
+
+.kg-point:hover {
+  border-color: var(--info);
+  background: #E3F2FD;
+}
+
+.kg-point.completed {
+  border-color: var(--success);
+  background: #E8F5E9;
+}
+
+.kg-point.in-progress {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.kg-point__icon {
+  margin-right: 4px;
+}
+
+.kg-point__badge {
+  margin-left: 6px;
+  font-size: 11px;
+  color: var(--accent);
+  font-weight: 500;
+}
+
+/* Mode Selector Modal */
+.mode-selector {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+}
+
+.mode-selector__content {
+  background: var(--bg-elevated);
+  border-radius: 16px;
+  padding: 24px;
+  max-width: 400px;
+  width: 90%;
+  text-align: center;
+}
+
+.mode-selector__title {
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--text);
+  margin: 0 0 8px 0;
+}
+
+.mode-selector__point-name {
+  font-size: 14px;
+  color: var(--muted);
+  margin: 0 0 20px 0;
+}
+
+.mode-selector__buttons {
+  display: flex;
+  gap: 16px;
+  justify-content: center;
+  margin-bottom: 20px;
+}
+
+.mode-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 16px 20px;
+  border: 2px solid var(--border);
+  border-radius: 8px;
+  background: #fff;
+  cursor: pointer;
+  min-width: 120px;
+  transition: all 0.2s ease;
+}
+
+.mode-btn:hover {
+  border-color: var(--info);
+}
+
+.mode-btn.is-selected {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.mode-btn__icon {
+  font-size: 24px;
+  margin-bottom: 8px;
+}
+
+.mode-btn__label {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text);
+  margin-bottom: 4px;
+}
+
+.mode-btn__desc {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.mode-selector__actions {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+}
+
+.btn {
+  padding: 10px 20px;
+  border-radius: 6px;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  border: none;
+  transition: all 0.2s ease;
+}
+
+.btn--primary {
+  background: var(--accent);
+  color: #fff;
+}
+
+.btn--primary:hover:not(:disabled) {
+  opacity: 0.9;
+}
+
+.btn--primary:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.btn--secondary {
+  background: var(--panel-soft);
+  color: var(--text);
+  border: 1px solid var(--border);
+}
+
+.btn--secondary:hover {
+  background: var(--border);
+}
