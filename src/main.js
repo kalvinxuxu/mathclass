@@ -854,15 +854,76 @@ function renderClassroomStage(lesson, pkg) {
 function render() {
   const lesson = getCurrentLesson();
   const pkg = buildLessonPackage(lesson);
-  const progress = getProgress();
 
   root.innerHTML = `
     <main class="app-shell classroom-app" data-mode="${isTeacherMode ? "teacher" : "student"}">
-      ${renderHero(lesson)}
-      ${state.phase === "idle" ? renderKnowledgeGraph() : ""}
-      ${state.phase !== "idle" ? renderClassroomStage(lesson, pkg) : ""}
+      ${renderPhaseProgressDots()}
+      ${renderCurrentPhase(lesson, pkg)}
     </main>
   `;
+}
+
+function renderPhaseProgressDots() {
+  const phaseOrder = ["introducing", "explaining", "interacting", "quizzing"];
+  const currentIndex = phaseOrder.indexOf(state.phase);
+
+  // idle 状态不显示
+  if (state.phase === "idle" || state.phase === "completed") {
+    return "";
+  }
+
+  const dots = phaseOrder.map((phase, index) => {
+    let className = "phase-progress__dot";
+    if (index === currentIndex) {
+      className += " phase-progress__dot--active";
+    } else if (index < currentIndex) {
+      className += " phase-progress__dot--completed";
+    }
+    return `<div class="${className}"></div>`;
+  }).join("");
+
+  return `<div class="phase-progress">${dots}</div>`;
+}
+
+function renderCurrentPhase(lesson, pkg) {
+  switch (state.phase) {
+    case "idle":
+      return renderHero(lesson);
+    case "introducing":
+    case "explaining":
+      return renderAISpeakingPhase(lesson, pkg);
+    case "interacting":
+      return renderInteractPhase(lesson, pkg);
+    case "quizzing":
+    case "correcting":
+      return renderQuizPhase(lesson, pkg);
+    case "summarizing":
+      return renderSummaryPhase(lesson, pkg);
+    case "completed":
+      return renderCompletedPhase(lesson, pkg);
+    default:
+      return renderAISpeakingPhase(lesson, pkg);
+  }
+}
+
+function renderAISpeakingPhase(lesson, pkg) {
+  return `<div class="phase-container phase-container--ai"><div class="phase-content"><h2>AI 讲解</h2></div></div>`;
+}
+
+function renderInteractPhase(lesson, pkg) {
+  return `<div class="phase-container phase-container--interact"><div class="phase-content"><h2>交互练习</h2></div></div>`;
+}
+
+function renderQuizPhase(lesson, pkg) {
+  return `<div class="phase-container phase-container--quiz"><div class="phase-content"><h2>测验</h2></div></div>`;
+}
+
+function renderSummaryPhase(lesson, pkg) {
+  return `<div class="phase-container phase-container--summary"><div class="phase-content"><h2>总结</h2></div></div>`;
+}
+
+function renderCompletedPhase(lesson, pkg) {
+  return `<div class="phase-container phase-container--completed"><div class="phase-content"><h2>完成</h2></div></div>`;
 }
 
 function handleClick(event) {
