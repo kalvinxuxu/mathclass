@@ -1309,3 +1309,98 @@ input {
 .slide-nav__btn--primary:hover {
   background: #FF6B3D;
 }
+
+/* ========== 交互练习阶段 ========== */
+
+.phase-container--interact {
+  background: linear-gradient(135deg, #F0FFF4 0%, var(--bg) 100%);
+}
+
+.interact-header {
+  text-align: center;
+  margin-bottom: 24px;
+  width: 100%;
+  max-width: 500px;
+}
+
+.interact-label {
+  font-size: 0.75rem;
+  color: var(--success);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  display: block;
+  margin-bottom: 8px;
+}
+
+.interact-title {
+  font-family: "Noto Serif SC", serif;
+  font-size: 1.4rem;
+  margin-bottom: 8px;
+  color: var(--text);
+}
+
+.interact-prompt {
+  font-size: 0.95rem;
+  color: var(--muted);
+}
+
+.board-container {
+  background: var(--bg-elevated);
+  border-radius: 20px;
+  padding: 20px;
+  margin-bottom: 16px;
+  border: 1px solid var(--border);
+  width: 100%;
+  max-width: 400px;
+}
+
+.board-cells {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.board-cell {
+  aspect-ratio: 1;
+  background: var(--panel-soft);
+  border-radius: 10px;
+  border: 2px solid var(--border);
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.board-cell:hover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.board-cell--selected {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+
+.board-cell--correct {
+  background: #E8F5E9;
+  border-color: var(--success);
+}
+
+.board-cell--wrong {
+  background: #FFEBEE;
+  border-color: var(--danger);
+}
+
+.board-label {
+  text-align: center;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.interact-hint {
+  background: #FFF9E6;
+  border-radius: 12px;
+  padding: 14px 18px;
+  font-size: 0.9rem;
+  color: #8B6914;
+  max-width: 400px;
+  margin: 0 auto;
+}

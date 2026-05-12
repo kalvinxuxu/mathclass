@@ -999,7 +999,51 @@ function renderSlidePhase(lesson, pkg) {
 }
 
 function renderInteractPhase(lesson, pkg) {
-  return `<div class="phase-container phase-container--interact"><div class="phase-content"><h2>交互练习</h2></div></div>`;
+  const interaction = lesson.interaction;
+  const cellCount = interaction.rows * interaction.columns;
+  const selectedCells = state.selectedCells || [];
+
+  return `
+    <div class="phase-container phase-container--interact">
+      <div class="phase-content">
+        <div class="interact-header">
+          <span class="interact-label">交互练习</span>
+          <h2 class="interact-title">${interaction.conceptAction.split("。")[0]}</h2>
+          <p class="interact-prompt">${interaction.prompt}</p>
+        </div>
+
+        <div class="interact-board">
+          <div class="board-container">
+            <div class="board-cells" style="grid-template-columns: repeat(${interaction.columns}, 1fr);">
+              ${Array.from({ length: cellCount }, (_, i) => `
+                <div
+                  class="board-cell ${selectedCells.includes(i) ? "board-cell--selected" : ""}"
+                  data-action="toggle-cell"
+                  data-cell-index="${i}"
+                ></div>
+              `).join("")}
+            </div>
+            <p class="board-label">${interaction.label}</p>
+          </div>
+
+          ${interaction.hint ? `
+            <div class="interact-hint">
+              💡 ${interaction.hint}
+            </div>
+          ` : ""}
+        </div>
+      </div>
+
+      <div class="phase-actions">
+        <button class="btn btn--secondary" data-action="reset-board">
+          重置
+        </button>
+        <button class="btn btn--primary" data-action="submit-board">
+          完成练习
+        </button>
+      </div>
+    </div>
+  `;
 }
 
 function renderQuizPhase(lesson, pkg) {
