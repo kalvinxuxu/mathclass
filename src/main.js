@@ -1137,21 +1137,6 @@ function renderSummaryPanel(lesson, pkg) {
   `;
 }
 
-function renderClassroomStage(lesson, pkg) {
-  return `
-    <section class="classroom-stage">
-      <div class="classroom-stage__primary">
-        ${renderTeacherPanel(lesson, pkg)}
-        ${renderSlidePanel(lesson, pkg)}
-        ${renderBoardPanel(lesson, pkg)}
-      </div>
-      <div class="classroom-stage__secondary">
-        ${renderQuizPanel(lesson, pkg)}
-        ${renderSummaryPanel(lesson, pkg)}
-      </div>
-    </section>
-  `;
-}
 
 function render() {
   const lesson = getCurrentLesson();
