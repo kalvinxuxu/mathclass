@@ -82,7 +82,7 @@ export const curriculum = {
       knowledgePoints: [
         { id: "decimal-times-integer", title: "小数乘整数", sequence: 1, objective: "掌握小数乘整数的计算方法。", lessonPackageId: "decimal-times-integer" },
         { id: "decimal-times-decimal", title: "小数乘小数", sequence: 2, objective: "掌握小数乘小数的计算方法。", lessonPackageId: "decimal-times-decimal" },
-        { id: "decimal-multiplication-law", title: "乘法运算定律", sequence: 3, objective: "理解并应用乘法交换律、结合律和分配律。", lessonPackageId: "decimal-multiplication-law" },
+        { id: "decimal-multiplication-law", title: "乘法运算定律", sequence: 3, objective: "理解并应用乘法交换律、结合律和分配律。", lessonPackageId: "decimal-multiplication-property" },
         { id: "decimal-multiplication-application", title: "小数乘法的应用", sequence: 4, objective: "能用小数乘法解决实际问题。", lessonPackageId: "decimal-multiplication-application" },
       ],
     },
@@ -92,9 +92,9 @@ export const curriculum = {
       sequence: 3,
       overview: "学会在平面上表示位置，理解方向和距离的关系。",
       knowledgePoints: [
-        { id: "position-description", title: "用数对表示位置", sequence: 1, objective: "能用数对表示平面上点的位置。", lessonPackageId: "position-description" },
-        { id: "direction-and-distance", title: "方向与距离", sequence: 2, objective: "能根据方向和距离确定位置。", lessonPackageId: "direction-and-distance" },
-        { id: "position-application", title: "位置与方向的应用", sequence: 3, objective: "能用位置与方向的知识解决实际问题。", lessonPackageId: "position-application" },
+        { id: "position-description", title: "用数对表示位置", sequence: 1, objective: "能用数对表示平面上点的位置。", lessonPackageId: "coordinate-position" },
+        { id: "direction-and-distance", title: "方向与距离", sequence: 2, objective: "能根据方向和距离确定位置。", lessonPackageId: "direction-description" },
+        { id: "position-application", title: "位置与方向的应用", sequence: 3, objective: "能用位置与方向的知识解决实际问题。", lessonPackageId: "direction-description" },
       ],
     },
     {
@@ -518,6 +518,16 @@ export const lessonPackages = [
         ["为什么 1.5 × 4 和 15 × 4 的积有联系？", ["因为 1.5 扩大 10 倍就是 15", "因为都有 5", "因为乘数都是 4", "没有联系"], 0, "小数乘法可以通过扩大倍数转化为整数乘法。", "小数和整数的联系。"],
       ],
     }),
+    visual: {
+      type: "process",
+      data: {
+        steps: [
+          { label: "乘数末尾对齐", description: "小数乘整数时，将乘数末尾对齐" },
+          { label: "按整数乘法计算", description: "按照整数乘法的规则进行计算" },
+          { label: "确定小数位数", description: "积的小数位数等于被乘数的小数位数" }
+        ]
+      }
+    },
     summary: "你已经掌握小数乘整数的计算方法。",
     masteryHint: "先把小数扩大成整数，算完后再缩小相应的倍数，积的小数位数等于因数中小数的位数。",
     nextPreview: "下一课学习小数乘小数。",
@@ -831,6 +841,15 @@ export const lessonPackages = [
         ["为什么确定位置时需要方向和距离两个条件？", ["因为只有方向无法确定距离，只有距离无法确定方向", "因为一个条件不够", "因为地图需要", "无法确定"], 0, "方向和距离缺一不可。", "只有方向会形成射线，只有距离会形成圆。"],
       ],
     }),
+    visual: {
+      type: "direction",
+      data: {
+        directions: [
+          { angle: 45, label: "NE", distance: 3 },
+          { angle: 180, label: "S", distance: 4 }
+        ]
+      }
+    },
     summary: "你已经能用方向和距离确定位置。",
     masteryHint: "方向描述要准确（北偏东还是南偏西），距离需要测量或计算。",
     nextPreview: "下一课学习位置与方向的应用。",
@@ -1587,6 +1606,15 @@ export const lessonPackages = [
         ["为什么容斥原理要减去重叠部分？", ["因为重叠部分被重复计数了", "因为规定要减", "因为重叠部分不重要", "无法确定"], 0, "计数时重叠部分被算了两次。", "去重避免重复。"],
       ],
     }),
+    visual: {
+      type: "venn",
+      data: {
+        sets: [
+          { label: "集合 A", x: 110, y: 150, r: 80 },
+          { label: "集合 B", x: 190, y: 150, r: 80 }
+        ]
+      }
+    },
     summary: "你已经理解集合的概念和集合图的用法。",
     masteryHint: "计算两个集合的总数时，要用 A + B - 重叠部分。",
     nextPreview: "下一课学习鸡兔同笼问题。",
@@ -1671,30 +1699,36 @@ function assertValidPackages(packages) {
 
 function buildLessonsFromCurriculum() {
   const packageById = new Map(lessonPackages.map((lesson) => [lesson.id, lesson]));
-  const unit = getCurriculumUnit("fraction-meaning-and-properties");
+  const allLessons = [];
 
-  return unit.knowledgePoints.map((point) => {
-    const lesson = packageById.get(point.lessonPackageId);
-    if (!lesson) {
-      throw new Error(`Missing lesson package: ${point.lessonPackageId}`);
+  for (const unit of curriculum.units) {
+    for (const point of unit.knowledgePoints) {
+      const lesson = packageById.get(point.lessonPackageId);
+      if (!lesson) {
+        throw new Error(`Missing lesson package: ${point.lessonPackageId}`);
+      }
+
+      const quizChain = selectDefaultQuizChain(lesson.questionBank);
+      const firstQuiz = quizChain[0];
+
+      allLessons.push({
+        ...lesson,
+        unitId: unit.id,
+        sequence: point.sequence,
+        knowledgePointId: point.id,
+        objective: lesson.objective || point.objective,
+        quizChain,
+        quiz: firstQuiz
+          ? {
+              ...firstQuiz,
+              question: firstQuiz.prompt,
+            }
+          : null,
+      });
     }
+  }
 
-    const quizChain = selectDefaultQuizChain(lesson.questionBank);
-    const firstQuiz = quizChain[0];
-
-    return {
-      ...lesson,
-      sequence: point.sequence,
-      objective: lesson.objective || point.objective,
-      quizChain,
-      quiz: firstQuiz
-        ? {
-            ...firstQuiz,
-            question: firstQuiz.prompt,
-          }
-        : null,
-    };
-  });
+  return allLessons;
 }
 
 assertValidPackages(lessonPackages);
@@ -1708,4 +1742,9 @@ export function getLessonByIndex(index) {
 
 export function getLessonCount() {
   return lessons.length;
+}
+
+export function getLessonIndexByPointId(pointId) {
+  const index = lessons.findIndex((lesson) => lesson.knowledgePointId === pointId);
+  return index >= 0 ? index : 0;
 }
