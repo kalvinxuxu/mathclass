@@ -1,13 +1,13 @@
 import { getRecommendedInteractionType } from "./exercise.js";
 
 // Visual types for diagram rendering
-export const VISUAL_TYPES = {
+export const VISUAL_TYPES = Object.freeze({
   VENN: "venn",
   COORDINATE: "coordinate",
   DIRECTION: "direction",
   PROCESS: "process",
   AREA: "area"
-};
+});
 
 export function createClassroomState() {
   return {
