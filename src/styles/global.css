@@ -257,8 +257,6 @@ input {
   color: var(--accent);
   font-weight: 700;
 }
-  font-weight: 700;
-}
 
 .voice-panel {
   display: flex;
