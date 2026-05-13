@@ -50,8 +50,8 @@ export function renderCoordinateGrid(data) {
   gridLines += `<line x1="${size/2}" y1="0" x2="${size/2}" y2="${size}" stroke="#757575" stroke-width="2"/>`;
 
   const svgPoints = points.map(p => {
-    const px = (p.x / gridSize) * size;
-    const py = size - (p.y / gridSize) * size;
+    const px = ((p.x ?? 0) / gridSize) * size;
+    const py = size - ((p.y ?? 0) / gridSize) * size;
     return `
       <circle cx="${px}" cy="${py}" r="12" fill="#FF8C5A" stroke="#fff" stroke-width="2"/>
       <text x="${px}" y="${py + 4}" text-anchor="middle" fill="#fff" font-size="11" font-weight="bold">${p.label || `(${p.x},${p.y})`}</text>
@@ -99,11 +99,22 @@ export function renderDirectionDiagram(data) {
     return `<text x="${lx}" y="${ly}" text-anchor="middle" fill="#757575" font-size="12">${label}</text>`;
   }).join("");
 
+  const directionIndicators = directions.map(d => {
+    const angle = ((d.angle ?? 0) - 90) * Math.PI / 180;
+    const dist = (d.distance ?? 1) * radius * 0.7;
+    const dx = cx + dist * Math.cos(angle);
+    const dy = cy + dist * Math.sin(angle);
+    return `<line x1="${cx}" y1="${cy}" x2="${dx}" y2="${dy}" stroke="#FF8C5A" stroke-width="3" stroke-linecap="round"/>
+            <circle cx="${dx}" cy="${dy}" r="6" fill="#FF8C5A"/>
+            <text x="${dx}" y="${dy - 12}" text-anchor="middle" fill="#424242" font-size="11">${d.label || ""}</text>`;
+  }).join("");
+
   return `
     <svg viewBox="0 0 ${size} ${size}" style="width: 100%; max-width: ${size}px;">
       ${sectors.join("")}
       ${centerDot}
       ${labelElements}
+      ${directionIndicators}
     </svg>
   `;
 }
@@ -119,13 +130,13 @@ export function renderProcessDiagram(data) {
 
   const stepElements = steps.map((step, i) => `
     <div class="process-step" style="display: flex; align-items: center; gap: 12px; margin-bottom: 16px;">
-      <div class="process-step__number" style="width: 32px; height: 32px; border-radius: 50%; background: var(--accent); color: white; display: grid; place-items: center; font-weight: bold;">${i + 1}</div>
+      <div class="process-step__number" style="width: 32px; height: 32px; border-radius: 50%; background: #FF8C5A; color: white; display: grid; place-items: center; font-weight: bold;">${i + 1}</div>
       <div class="process-step__content">
-        <div class="process-step__label" style="font-weight: 600; color: var(--text);">${step.label}</div>
-        <div class="process-step__desc" style="font-size: 0.9rem; color: var(--muted);">${step.description}</div>
+        <div class="process-step__label" style="font-weight: 600; color: #212121;">${step.label}</div>
+        <div class="process-step__desc" style="font-size: 0.9rem; color: #757575;">${step.description}</div>
       </div>
     </div>
-  `).join("<div style='margin-left: 16px; border-left: 2px solid var(--border); height: 20px;'></div>");
+  `).join("<div style='margin-left: 16px; border-left: 2px solid #E0E0E0; height: 20px;'></div>");
 
   return `<div class="process-diagram" style="padding: 16px;">${stepElements}</div>`;
 }
