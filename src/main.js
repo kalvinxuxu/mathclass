@@ -19,6 +19,7 @@ import {
 import { evaluateQuizSelection, selectGuideQuestions } from "./utils/quiz.js";
 import { isInteractionSolved } from "./utils/exercise.js";
 import { createNarrationPlayer } from "./utils/speech.js";
+import { renderVisual } from "./utils/visuals.js";
 import { getProgress, saveProgress } from "./utils/progress.js";
 import {
   getKnowledgeGraph,
@@ -1212,6 +1213,12 @@ function renderAISpeakingPhase(lesson, pkg) {
             </div>
           ` : ""}
         </div>
+
+        ${lesson.visual ? `
+          <div class="visual-container">
+            ${renderVisual(lesson.visual)}
+          </div>
+        ` : ""}
 
         <div class="ai-title">${lesson.title}</div>
 
