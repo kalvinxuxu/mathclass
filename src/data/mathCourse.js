@@ -783,6 +783,16 @@ export const lessonPackages = [
     summary: "你已经能用数对表示平面上点的位置。",
     masteryHint: "数对的顺序是 (列, 行)，列在前，行在后。",
     nextPreview: "下一课学习方向与距离。",
+    visual: {
+      type: "coordinate",
+      data: {
+        points: [
+          { x: 4, y: 3, label: "A" },
+          { x: 2, y: 5, label: "B" }
+        ],
+        gridSize: 5
+      }
+    },
   },
   {
     curriculumId: "renjiao-grade5-volume1",
