@@ -1,3 +1,14 @@
+import { getRecommendedInteractionType } from "./exercise.js";
+
+// Visual types for diagram rendering
+export const VISUAL_TYPES = {
+  VENN: "venn",
+  COORDINATE: "coordinate",
+  DIRECTION: "direction",
+  PROCESS: "process",
+  AREA: "area"
+};
+
 export function createClassroomState() {
   return {
     phase: "idle",
@@ -25,9 +36,10 @@ export function createClassroomState() {
     // New interaction types state
     connectionSource: null,  // for connection template
     connections: [],         // [[from, to], ...] for connection template
-    currentOrder: [],       // for sorting template
-    draggedItem: null,       // for drag-drop template
-    placements: {},         // {itemId: zoneIndex} for drag-drop template
+    currentOrder: [],         // for sorting and fill-blank templates
+    blankAnswers: [],         // for fill-blank template (independent state)
+    draggedItem: null,         // for drag-drop template
+    placements: {},           // {itemId: zoneIndex} for drag-drop template
   };
 }
 
@@ -48,6 +60,26 @@ export function buildLessonPackage(lesson) {
   const quizChain = Array.isArray(lesson.quizChain) ? lesson.quizChain : [];
   const firstQuiz = quizChain[0];
 
+  // Apply recommended interaction type from knowledge point mapping
+  const knowledgePointId = lesson.knowledgePointId;
+  const recommendedType = getRecommendedInteractionType(knowledgePointId);
+  const interaction = {
+    ...lesson.interaction,
+  };
+  // Only override if lesson has a knowledgePointId mapping to a known type
+  if (recommendedType && recommendedType !== "grid-select") {
+    interaction.templateKey = recommendedType;
+    // Update templateOptions to include the recommended type as first option
+    if (interaction.templateOptions) {
+      const options = [recommendedType, ...interaction.templateOptions.filter(o => o !== recommendedType)];
+      interaction.templateOptions = options;
+    } else {
+      interaction.templateOptions = [recommendedType];
+    }
+    // Migrate interaction payload to match new template structure
+    applyInteractionPayloadMigration(interaction, recommendedType, knowledgePointId);
+  }
+
   return {
     ...lesson,
     narration: [...lesson.narration],
@@ -63,7 +95,240 @@ export function buildLessonPackage(lesson) {
         }
       : lesson.quiz,
     narrationTimeline,
+    interaction,
   };
+}
+
+/**
+ * Migrate interaction payload from old structure to new template structure
+ * Transforms rows/columns/cellLabels into items/correctAnswer for new templates
+ */
+function applyInteractionPayloadMigration(interaction, templateKey, knowledgePointId) {
+  // Only migrate if we have old-style grid data
+  if (!interaction.rows || !interaction.columns) {
+    return;
+  }
+
+  const { rows, columns, cellLabels = [], conceptAction = "", prompt = "" } = interaction;
+
+  switch (templateKey) {
+    case "fill-blank": {
+      // For fill-blank: create items from cellLabels or generate from concept
+      const items = cellLabels.length > 0
+        ? cellLabels
+        : generateFillBlankItems(knowledgePointId, conceptAction, prompt);
+      interaction.items = items;
+      // correctAnswer is array of correct values (empty initially, user fills in)
+      interaction.correctAnswer = items.map(() => "");
+      // Remove old grid structure
+      delete interaction.rows;
+      delete interaction.columns;
+      delete interaction.targetCount;
+      delete interaction.cellLabels;
+      break;
+    }
+
+    case "connection": {
+      // For connection: split items into pairs (left/right columns)
+      const totalItems = rows * columns;
+      const itemCount = Math.min(totalItems, cellLabels.length || 6);
+      const items = cellLabels.length > 0
+        ? cellLabels.slice(0, itemCount)
+        : generateConnectionItems(knowledgePointId, conceptAction);
+      interaction.items = items;
+      // correctAnswer: pairs are [0, 3], [1, 4], [2, 5] for 6 items
+      const pairCount = Math.floor(items.length / 2);
+      interaction.correctAnswer = Array.from({ length: pairCount }, (_, i) => [i, i + pairCount]);
+      delete interaction.rows;
+      delete interaction.columns;
+      delete interaction.targetCount;
+      delete interaction.cellLabels;
+      break;
+    }
+
+    case "sorting": {
+      // For sorting: items are the items to be sorted
+      const items = cellLabels.length > 0
+        ? cellLabels
+        : generateSortItems(knowledgePointId, conceptAction);
+      interaction.items = items;
+      // correctAnswer: original order indices [0, 1, 2, 3...]
+      interaction.correctAnswer = items.map((_, i) => i);
+      delete interaction.rows;
+      delete interaction.columns;
+      delete interaction.targetCount;
+      delete interaction.cellLabels;
+      break;
+    }
+
+    case "drag-drop": {
+      // For drag-drop: items and dropZones
+      const items = cellLabels.length > 0
+        ? cellLabels
+        : generateDragDropItems(knowledgePointId, conceptAction);
+      interaction.items = items;
+      interaction.dropZones = items.map((_, i) => `zone-${i}`);
+      // correctAnswer: where each item should go
+      interaction.correctAnswer = items.map((_, i) => i);
+      delete interaction.rows;
+      delete interaction.columns;
+      delete interaction.targetCount;
+      delete interaction.cellLabels;
+      break;
+    }
+
+    default:
+      // For other templates (number-line, fraction-bar, etc.), keep original structure
+      break;
+  }
+}
+
+/**
+ * Generate fill-blank items based on knowledge point
+ */
+function generateFillBlankItems(knowledgePointId, conceptAction, prompt) {
+  const templates = {
+    "decimal-times-integer": [
+      "小数乘整数，先把小数当成什么来计算？",
+      "积的小数位数等于什么？",
+      "3.5 × 4 的积是多少？"
+    ],
+    "decimal-times-decimal": [
+      "1.2 × 0.3，两个因数共有几位小数？",
+      "所以积应该有几位小数？",
+      "先按整数计算，再缩小多少倍？"
+    ],
+    "fraction-division": [
+      "分数除以整数，等于乘以它的什么？",
+      "2/3 ÷ 4 = ?"
+    ],
+    "fraction-reduction": [
+      "什么是分数的基本性质？",
+      "约分的目的是什么？"
+    ],
+    "common-denominator": [
+      "通分的目的是什么？",
+      "找最小公倍数的方法有哪些？"
+    ],
+    "fraction-decimal-conversion": [
+      "分数化小数，用分子除以什么？",
+      "0.25 = ?/?"
+    ],
+    "probability-expression": [
+      "盒子中有3个红球，2个蓝球，摸到红球的概率是？",
+      "概率用什么形式表示？"
+    ],
+  };
+
+  return templates[knowledgePointId] || [
+    prompt || conceptAction || "请填写正确答案"
+  ];
+}
+
+/**
+ * Generate connection items based on knowledge point
+ */
+function generateConnectionItems(knowledgePointId, conceptAction) {
+  const templates = {
+    "decimal-multiplication-law": [
+      "交换律", "a×b = b×a",
+      "结合律", "(a×b)×c = a×(b×c)",
+      "分配律", "(a+b)×c = a×c + b×c"
+    ],
+    "fraction-basic-property": [
+      "分子分母同时乘", "分数大小不变",
+      "分子分母同时除以", "分数大小不变",
+      "约分", "化为最简分数"
+    ],
+    "equation-concept": [
+      "含有未知数的等式", "叫做方程",
+      "等式两边同时加", "等式仍然成立",
+      "等式两边同时减", "等式仍然成立"
+    ],
+  };
+
+  return templates[knowledgePointId] || [
+    conceptAction || "概念A",
+    "定义A",
+    conceptAction || "概念B",
+    "定义B"
+  ];
+}
+
+/**
+ * Generate sorting items based on knowledge point
+ */
+function generateSortItems(knowledgePointId, conceptAction) {
+  const templates = {
+    "decimal-multiplication-application": [
+      "读题",
+      "列式",
+      "计算",
+      "验算"
+    ],
+    "solve-simple-equation": [
+      "写等式",
+      "移项",
+      "合并",
+      "求解"
+    ],
+    "position-application": [
+      "确定参照点",
+      "测量距离",
+      "确定方向",
+      "表示位置"
+    ],
+  };
+
+  return templates[knowledgePointId] || [
+    conceptAction || "步骤1",
+    "步骤2",
+    "步骤3"
+  ];
+}
+
+/**
+ * Generate drag-drop items based on knowledge point
+ */
+function generateDragDropItems(knowledgePointId, conceptAction) {
+  const templates = {
+    "position-description": [
+      "(0, 0)",
+      "(1, 0)",
+      "(0, 1)",
+      "(1, 1)"
+    ],
+    "direction-and-distance": [
+      "北偏东30°",
+      "南偏西45°",
+      "东偏北60°",
+      "西偏南15°"
+    ],
+    "parallelogram-area": [
+      "底",
+      "高",
+      "底 × 高",
+      "平行四边形面积公式"
+    ],
+    "triangle-area": [
+      "底",
+      "高",
+      "底 × 高 ÷ 2",
+      "三角形面积公式"
+    ],
+    "trapezoid-area": [
+      "上底",
+      "下底",
+      "高",
+      "(上底+下底)×高÷2"
+    ],
+  };
+
+  return templates[knowledgePointId] || [
+    conceptAction || "选项A",
+    "选项B",
+    "选项C"
+  ];
 }
 
 export function getVoiceStatusLabel(status, backend = "server") {
@@ -111,6 +376,41 @@ export function toggleCellSelection(selectedCells, cellIndex) {
 
 export function isBoardSolved(selectedCells, targetCount) {
   return selectedCells.length === targetCount;
+}
+
+/**
+ * Unified interaction completion checker
+ * Checks if the current state satisfies the interaction's completion criteria
+ * @param {Object} state - Classroom state
+ * @param {Object} interaction - Interaction config with templateKey, correctAnswer, etc.
+ * @returns {boolean} Whether the interaction is solved
+ */
+export function isInteractionSolved(state, interaction) {
+  if (!interaction) return false;
+
+  const { templateKey, correctAnswer } = interaction;
+
+  switch (templateKey) {
+    case "fill-blank":
+      return isSortSolved(state.blankAnswers, correctAnswer);
+
+    case "connection":
+      return isConnectionSolved(state.connections, correctAnswer);
+
+    case "sorting":
+      return isSortSolved(state.currentOrder, correctAnswer);
+
+    case "drag-drop":
+      return isDragDropSolved(state.placements, correctAnswer);
+
+    case "number-line":
+    case "fraction-bar":
+    case "area-split":
+    case "problem-map":
+    case "general-board":
+    default:
+      return isBoardSolved(state.selectedCells, interaction.targetCount);
+  }
 }
 
 // Helper functions for new interaction types
