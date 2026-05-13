@@ -1,11 +1,10 @@
-import { lessons, getLessonByIndex, getLessonCount, curriculum } from "./data/mathCourse.js";
+import { lessons, getLessonByIndex, getLessonCount, getLessonIndexByPointId, curriculum } from "./data/mathCourse.js";
 import {
   advanceFlow,
   buildLessonPackage,
   getLessonProgressText,
   getPhaseLabel,
   getVoiceStatusLabel,
-  isBoardSolved,
   setBoardTemplateOverride,
   summarizeLessonOutcome,
   toggleCellSelection,
@@ -18,6 +17,7 @@ import {
   resolveInteractionTemplate,
 } from "./utils/interactionBoard.js";
 import { evaluateQuizSelection, selectGuideQuestions } from "./utils/quiz.js";
+import { isInteractionSolved } from "./utils/exercise.js";
 import { createNarrationPlayer } from "./utils/speech.js";
 import { getProgress, saveProgress } from "./utils/progress.js";
 import {
@@ -114,6 +114,56 @@ function getCurrentLesson() {
 
 function getSelectedCellsCount() {
   return state.selectedCells.length;
+}
+
+function getBoardProgress(boardConfig, state) {
+  const { templateKey, interaction } = boardConfig;
+  const { correctAnswer } = interaction;
+
+  switch (templateKey) {
+    case "fill-blank": {
+      const filled = state.blankAnswers.filter(v => v && v.trim()).length;
+      const total = Array.isArray(correctAnswer) ? correctAnswer.length : 0;
+      return `${filled} / ${total}`;
+    }
+    case "connection": {
+      const connected = state.connections.length;
+      const total = Array.isArray(correctAnswer) ? correctAnswer.length : 0;
+      return `${connected} / ${total}`;
+    }
+    case "sorting": {
+      // Show how many are in correct position
+      const correct = state.currentOrder.filter((v, i) => v === i).length;
+      const total = Array.isArray(correctAnswer) ? correctAnswer.length : 0;
+      return `${correct} / ${total}`;
+    }
+    case "drag-drop": {
+      const placed = Object.keys(state.placements).length;
+      const total = Array.isArray(correctAnswer) ? correctAnswer.length : 0;
+      return `${placed} / ${total}`;
+    }
+    default: {
+      const selected = getSelectedCellsCount();
+      const target = interaction.targetCount || 0;
+      return `${selected} / ${target}`;
+    }
+  }
+}
+
+function getBoardProgressText(templateKey, boardSolved, state) {
+  if (boardSolved) {
+    return "看板已完成";
+  }
+
+  const progress = getBoardProgress({ templateKey, interaction: state }, state);
+  const labels = {
+    "fill-blank": `已填写 ${progress} 空`,
+    "connection": `已完成 ${progress} 组匹配`,
+    "sorting": `步骤顺序待确认 ${progress}`,
+    "drag-drop": `已放置 ${progress} 项`,
+  };
+
+  return labels[templateKey] || `继续点亮格子 (${progress})`;
 }
 
 function getBoardCellLabel(interaction, index) {
@@ -288,6 +338,11 @@ function renderBoardBody(boardConfig) {
     `;
   }
 
+  // fill-blank template
+  if (templateKey === "fill-blank") {
+    return renderFillBlankBoard(interaction);
+  }
+
   // New interaction templates
   if (templateKey === "connection") {
     return renderConnectionBoard(interaction);
@@ -444,6 +499,40 @@ function renderSortingBoard(interaction) {
   `;
 }
 
+function renderFillBlankBoard(interaction) {
+  const items = interaction.items || [];
+  const cellLabels = interaction.cellLabels || [];
+  const userValues = state.blankAnswers.length > 0 ? state.blankAnswers : items.map(() => "");
+
+  return `
+    <div class="interaction-board interaction-board--fill-blank" data-template="fill-blank">
+      <p class="fill-blank-prompt">${interaction.prompt || "请填写正确答案"}</p>
+      <div class="fill-blank-list">
+        ${items.map((item, index) => {
+          const label = cellLabels[index] || `第 ${index + 1} 空`;
+          const value = userValues[index] || "";
+          return `
+            <div class="fill-blank-item" data-index="${index}">
+              <span class="fill-blank-item__label">${item}</span>
+              <input
+                type="text"
+                class="fill-blank-item__input"
+                data-action="fill-blank-input"
+                data-index="${index}"
+                value="${value}"
+                placeholder="${label}"
+                ${state.phase !== "interacting" ? "disabled" : ""}
+              />
+              <span class="fill-blank-item__hint">${label}</span>
+            </div>
+          `;
+        }).join("")}
+      </div>
+      <div class="fill-blank-hint">${interaction.hint || "在方框中输入答案"}</div>
+    </div>
+  `;
+}
+
 function getWarmStateLabel(status) {
   const labels = {
     idle: "未预生成",
@@ -489,13 +578,13 @@ function renderHomeScreen() {
 
     // Calculate completed points count
     const completedPoints = unit.knowledgePoints.filter((point) => {
-      const lessonIndex = point.sequence - 1;
+      const lessonIndex = getLessonIndexByPointId(point.id);
       return state.completedLessons.includes(lessonIndex);
     }).length;
     const totalPoints = unit.knowledgePoints.length;
 
     const pointItems = unit.knowledgePoints.map((point) => {
-      const lessonIndex = point.sequence - 1;
+      const lessonIndex = getLessonIndexByPointId(point.id);
       const isCompleted = state.completedLessons.includes(lessonIndex);
       const isInProgress = lessonIndex === currentLessonIndex;
       const status = isCompleted ? "completed" : (isInProgress ? "in-progress" : "not-started");
@@ -618,7 +707,7 @@ function renderKnowledgeGraph() {
     const pointItems = unit.knowledgePoints.map((point) => {
       const stored = storedPointsMap[point.id] || {};
       const status = stored.status || "not-started";
-      const lessonIndex = stored.lessonIndex ?? (point.sequence - 1);
+      const lessonIndex = stored.lessonIndex ?? getLessonIndexByPointId(point.id);
       const isCurrent = lessonIndex === currentLessonIndex;
 
       return `
@@ -831,11 +920,10 @@ function renderSlidePanel(lesson, pkg) {
   `;
 }
 
-function renderBoardPanel(lesson) {
-  const boardConfig = resolveInteractionTemplate(lesson, state.boardTemplateOverride);
+function renderBoardPanel(lesson, pkg) {
+  const boardConfig = resolveInteractionTemplate(pkg, state.boardTemplateOverride);
   const { interaction, templateKey, template } = boardConfig;
-  const totalCells = interaction.rows * interaction.columns;
-  const boardSolved = isBoardSolved(state.selectedCells, interaction.targetCount);
+  const boardSolved = isInteractionSolved(state, boardConfig.interaction);
   const toolbar = renderBoardToolbar(boardConfig);
 
   return `
@@ -846,7 +934,7 @@ function renderBoardPanel(lesson) {
           <h3>${template.label}</h3>
         </div>
         <div class="board-panel__header-meta">
-          <span class="status-pill">${getSelectedCellsCount()} / ${interaction.targetCount}</span>
+          <span class="status-pill">${getBoardProgress(boardConfig, state)}</span>
           <span class="board-panel__template">${getInteractionTemplateLabel(templateKey)}</span>
         </div>
       </div>
@@ -858,7 +946,7 @@ function renderBoardPanel(lesson) {
       <p class="board-panel__hint">${interaction.hint}</p>
       <div class="board-panel__footer">
         <div class="board-panel__progress ${boardSolved ? "is-complete" : ""}">
-          ${boardSolved ? "看板已完成" : "继续点亮格子，帮助理解这一个知识点。"}
+          ${getBoardProgressText(templateKey, boardSolved, state)}
         </div>
         <button
           class="primary-button"
@@ -1055,7 +1143,7 @@ function renderClassroomStage(lesson, pkg) {
       <div class="classroom-stage__primary">
         ${renderTeacherPanel(lesson, pkg)}
         ${renderSlidePanel(lesson, pkg)}
-        ${renderBoardPanel(lesson)}
+        ${renderBoardPanel(lesson, pkg)}
       </div>
       <div class="classroom-stage__secondary">
         ${renderQuizPanel(lesson, pkg)}
@@ -1213,7 +1301,7 @@ function renderSlidePhase(lesson, pkg) {
 }
 
 function renderInteractPhase(lesson, pkg) {
-  const interaction = lesson.interaction;
+  const interaction = pkg.interaction;
   const cellCount = interaction.rows * interaction.columns;
   const selectedCells = state.selectedCells || [];
 
@@ -1523,17 +1611,19 @@ function handleClick(event) {
 
     if (action === "submit-board") {
       voice.cancel();
+      const boardConfig = resolveInteractionTemplate(lesson, state.boardTemplateOverride);
       updateState((current) =>
         advanceFlow(current, {
           type: "enter-quiz",
-          boardSolved: isBoardSolved(state.selectedCells, lesson.interaction.targetCount),
+          boardSolved: isInteractionSolved(state, boardConfig.interaction),
         }),
       );
       return;
     }
 
     if (action === "enter-quiz") {
-      const boardSolved = isBoardSolved(state.selectedCells, lesson.interaction.targetCount);
+      const boardConfig = resolveInteractionTemplate(lesson, state.boardTemplateOverride);
+      const boardSolved = isInteractionSolved(state, boardConfig.interaction);
       voice.cancel();
       updateState((current) =>
         advanceFlow(current, {
@@ -1857,6 +1947,16 @@ function handleClick(event) {
       return;
     }
 
+    const fillBlankInput = target.closest("[data-action='fill-blank-input']");
+    if (fillBlankInput instanceof HTMLElement && state.phase === "interacting") {
+      const inputIndex = Number(fillBlankInput.dataset.index);
+      const newValue = fillBlankInput.value;
+      const newBlankAnswers = [...(state.blankAnswers || [])];
+      newBlankAnswers[inputIndex] = newValue;
+      setState({ ...state, blankAnswers: newBlankAnswers });
+      return;
+    }
+
   const cellTarget = target.closest("[data-cell-index]");
   if (cellTarget instanceof HTMLElement && state.phase === "interacting") {
     const cellIndex = Number(cellTarget.dataset.cellIndex);
@@ -1878,6 +1978,19 @@ function handleClick(event) {
 }
 
 root.addEventListener("click", handleClick);
+
+root.addEventListener("input", (e) => {
+  const target = e.target;
+  if (target instanceof HTMLInputElement && target.dataset.action === "fill-blank-input") {
+    if (state.phase === "interacting") {
+      const inputIndex = Number(target.dataset.index);
+      const newValue = target.value;
+      const newBlankAnswers = [...(state.blankAnswers || [])];
+      newBlankAnswers[inputIndex] = newValue;
+      setState({ ...state, blankAnswers: newBlankAnswers });
+    }
+  }
+});
 
 window.addEventListener("beforeunload", () => {
   voice.destroy();
