@@ -9,6 +9,8 @@ import {
   setBoardTemplateOverride,
   summarizeLessonOutcome,
   toggleCellSelection,
+  toggleConnection,
+  moveSortItem,
   createClassroomState,
 } from "./utils/classroom.js";
 import {
@@ -286,9 +288,158 @@ function renderBoardBody(boardConfig) {
     `;
   }
 
+  // New interaction templates
+  if (templateKey === "connection") {
+    return renderConnectionBoard(interaction);
+  }
+
+  if (templateKey === "drag-drop") {
+    return renderDragDropBoard(interaction);
+  }
+
+  if (templateKey === "sorting") {
+    return renderSortingBoard(interaction);
+  }
+
   return `
     <div class="interaction-board interaction-board--general-board">
       ${renderBoardGrid(interaction, templateKey)}
+    </div>
+  `;
+}
+
+// ===== New interaction template render functions =====
+
+function renderConnectionBoard(interaction) {
+  const items = interaction.items || [];
+  const itemCount = items.length;
+  const targetCount = interaction.targetCount || Math.floor(itemCount / 2);
+  const currentSource = state.connectionSource;
+  const connections = state.connections || [];
+
+  // Group items into two columns (left and right)
+  const leftItems = items.slice(0, Math.ceil(itemCount / 2));
+  const rightItems = items.slice(Math.ceil(itemCount / 2));
+
+  return `
+    <div class="interaction-board interaction-board--connection" data-template="connection">
+      <p class="connection-prompt">${interaction.prompt || "把相关的项连起来"}</p>
+      <div class="connection-board">
+        <div class="connection-column connection-column--left">
+          ${leftItems.map((item, idx) => `
+            <button
+              type="button"
+              class="connection-item ${currentSource === idx ? "is-selected" : ""}"
+              data-action="select-connection-source"
+              data-item-index="${idx}"
+            >
+              ${item}
+            </button>
+          `).join("")}
+        </div>
+        <div class="connection-column connection-column--right">
+          ${rightItems.map((item, idx) => {
+            const actualIdx = idx + Math.ceil(itemCount / 2);
+            return `
+              <button
+                type="button"
+                class="connection-item ${currentSource === actualIdx ? "is-selected" : ""}"
+                data-action="select-connection-source"
+                data-item-index="${actualIdx}"
+              >
+                ${item}
+              </button>
+            `;
+          }).join("")}
+        </div>
+      </div>
+      <div class="connection-hint">${interaction.hint || "先点击一个，再点击另一个建立连接"}</div>
+    </div>
+  `;
+}
+
+function renderDragDropBoard(interaction) {
+  const items = interaction.items || [];
+  const dropZones = interaction.dropZones || [];
+  const placements = state.placements || {};
+
+  return `
+    <div class="interaction-board interaction-board--drag-drop" data-template="drag-drop">
+      <p class="drag-drop-prompt">${interaction.prompt || "把物品拖到正确的位置"}</p>
+      <div class="drag-drop-container">
+        <div class="drag-items">
+          ${items.map((item, idx) => {
+            const placedZone = placements[idx];
+            const isPlaced = placedZone !== undefined;
+            return `
+              <div
+                class="drag-item ${isPlaced ? "is-placed" : ""}"
+                data-action="pick-up-item"
+                data-item-index="${idx}"
+                draggable="true"
+              >
+                ${item}
+                ${isPlaced ? `<span class="drag-item__zone">→ 位置${placedZone + 1}</span>` : ""}
+              </div>
+            `;
+          }).join("")}
+        </div>
+        <div class="drop-zones">
+          ${dropZones.map((zone, idx) => {
+            const placedItemIdx = Object.entries(placements).find(([_, z]) => z === idx)?.[0];
+            const placedItem = placedItemIdx !== undefined ? items[parseInt(placedItemIdx, 10)] : null;
+            return `
+              <div
+                class="drop-zone ${placedItem ? "has-item" : ""}"
+                data-action="drop-on-zone"
+                data-zone-index="${idx}"
+              >
+                <span class="drop-zone__label">${zone.label || `位置 ${idx + 1}`}</span>
+                <span class="drop-zone__item">${placedItem || ""}</span>
+              </div>
+            `;
+          }).join("")}
+        </div>
+      </div>
+      <div class="drag-drop-hint">${interaction.hint || "拖动物品到对应的位置"}</div>
+    </div>
+  `;
+}
+
+function renderSortingBoard(interaction) {
+  const items = interaction.items || [];
+  const currentOrder = state.currentOrder.length > 0 ? state.currentOrder : items.map((_, i) => i);
+
+  return `
+    <div class="interaction-board interaction-board--sorting" data-template="sorting">
+      <p class="sorting-prompt">${interaction.prompt || "把以下项目按正确顺序排列"}</p>
+      <div class="sorting-list">
+        ${currentOrder.map((itemIdx, position) => `
+          <div class="sorting-item" data-position="${position}">
+            <span class="sorting-item__position">${position + 1}</span>
+            <span class="sorting-item__content">${items[itemIdx]}</span>
+            <div class="sorting-item__actions">
+              <button
+                type="button"
+                class="sorting-btn"
+                data-action="move-sort-item"
+                data-from="${position}"
+                data-to="${position - 1}"
+                ${position === 0 ? "disabled" : ""}
+              >↑</button>
+              <button
+                type="button"
+                class="sorting-btn"
+                data-action="move-sort-item"
+                data-from="${position}"
+                data-to="${position + 1}"
+                ${position === currentOrder.length - 1 ? "disabled" : ""}
+              >↓</button>
+            </div>
+          </div>
+        `).join("")}
+      </div>
+      <div class="sorting-hint">${interaction.hint || "点击箭头调整顺序"}</div>
     </div>
   `;
 }
@@ -1119,6 +1270,26 @@ function renderQuizPhase(lesson, pkg) {
     return renderSummaryPhase(lesson, pkg);
   }
 
+  // 检查选项是否存在
+  const hasOptions = Array.isArray(activeQuiz.options) && activeQuiz.options.length > 0;
+
+  if (!hasOptions) {
+    return `
+      <div class="phase-container phase-container--quiz">
+        <div class="phase-content">
+          <div class="quiz-error">
+            <p>题目配置错误：缺少选项</p>
+            <p class="quiz-error__hint">请联系教师或检查题目数据</p>
+          </div>
+        </div>
+        <div class="phase-actions">
+          <button class="btn btn--secondary" data-action="skip-board">跳过</button>
+          <button class="btn btn--primary" data-action="next-lesson">下一课</button>
+        </div>
+      </div>
+    `;
+  }
+
   return `
     <div class="phase-container phase-container--quiz">
       <div class="phase-content">
@@ -1643,6 +1814,48 @@ function handleClick(event) {
       return;
     }
   }
+
+  // Handle new interaction types
+    const connectionItem = target.closest("[data-action='select-connection-source']");
+    if (connectionItem instanceof HTMLElement && state.phase === "interacting") {
+      const itemIndex = Number(connectionItem.dataset.itemIndex);
+      const currentSource = state.connectionSource;
+      if (currentSource === null) {
+        setState({ ...state, connectionSource: itemIndex });
+      } else if (currentSource !== itemIndex) {
+        const newConnections = toggleConnection(state.connections || [], currentSource, itemIndex);
+        setState({ ...state, connectionSource: null, connections: newConnections });
+      } else {
+        setState({ ...state, connectionSource: null });
+      }
+      return;
+    }
+
+    const dragItem = target.closest("[data-action='pick-up-item']");
+    if (dragItem instanceof HTMLElement && state.phase === "interacting") {
+      const itemIndex = Number(dragItem.dataset.itemIndex);
+      setState({ ...state, draggedItem: itemIndex });
+      return;
+    }
+
+    const dropZone = target.closest("[data-action='drop-on-zone']");
+    if (dropZone instanceof HTMLElement && state.phase === "interacting" && state.draggedItem !== null) {
+      const zoneIndex = Number(dropZone.dataset.zoneIndex);
+      const newPlacements = { ...state.placements, [state.draggedItem]: zoneIndex };
+      setState({ ...state, draggedItem: null, placements: newPlacements });
+      return;
+    }
+
+    const sortBtn = target.closest("[data-action='move-sort-item']");
+    if (sortBtn instanceof HTMLElement && state.phase === "interacting") {
+      const fromIndex = Number(sortBtn.dataset.from);
+      const toIndex = Number(sortBtn.dataset.to);
+      if (toIndex >= 0 && toIndex < (state.currentOrder?.length || 0)) {
+        const newOrder = moveSortItem(state.currentOrder, fromIndex, toIndex);
+        setState({ ...state, currentOrder: newOrder });
+      }
+      return;
+    }
 
   const cellTarget = target.closest("[data-cell-index]");
   if (cellTarget instanceof HTMLElement && state.phase === "interacting") {

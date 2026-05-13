@@ -4,6 +4,9 @@ const INTERACTION_TEMPLATE_LIST = [
   ["area-split", "面积拆分"],
   ["problem-map", "应用题关系图"],
   ["general-board", "通用理解板"],
+  ["connection", "连线"],
+  ["drag-drop", "拖拽排序"],
+  ["sorting", "排序"],
 ];
 
 export const INTERACTION_TEMPLATES = Object.freeze(

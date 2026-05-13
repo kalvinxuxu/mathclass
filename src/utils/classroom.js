@@ -22,6 +22,12 @@ export function createClassroomState() {
     isJumpLearn: false,
     learnMode: "full",
     selectedUnitId: null,
+    // New interaction types state
+    connectionSource: null,  // for connection template
+    connections: [],         // [[from, to], ...] for connection template
+    currentOrder: [],       // for sorting template
+    draggedItem: null,       // for drag-drop template
+    placements: {},         // {itemId: zoneIndex} for drag-drop template
   };
 }
 
@@ -107,6 +113,64 @@ export function isBoardSolved(selectedCells, targetCount) {
   return selectedCells.length === targetCount;
 }
 
+// Helper functions for new interaction types
+
+export function isConnectionSolved(connections, correctPairs) {
+  if (!Array.isArray(connections) || !Array.isArray(correctPairs)) {
+    return false;
+  }
+  if (connections.length !== correctPairs.length) {
+    return false;
+  }
+  // Check if all connections match (order doesn't matter)
+  const sortedConn = connections.map(([a, b]) => [Math.min(a, b), Math.max(a, b)]).sort();
+  const sortedCorrect = correctPairs.map(([a, b]) => [Math.min(a, b), Math.max(a, b)]).sort();
+  return JSON.stringify(sortedConn) === JSON.stringify(sortedCorrect);
+}
+
+export function isSortSolved(currentOrder, correctOrder) {
+  if (!Array.isArray(currentOrder) || !Array.isArray(correctOrder)) {
+    return false;
+  }
+  if (currentOrder.length !== correctOrder.length) {
+    return false;
+  }
+  return currentOrder.every((val, idx) => val === correctOrder[idx]);
+}
+
+export function isDragDropSolved(placements, correctMapping) {
+  if (!placements || typeof placements !== "object" || !correctMapping) {
+    return false;
+  }
+  // correctMapping is an array where index = itemId, value = correct zoneIndex
+  for (const [itemIdStr, zoneIdx] of Object.entries(placements)) {
+    const itemId = parseInt(itemIdStr, 10);
+    if (zoneIdx !== correctMapping[itemId]) {
+      return false;
+    }
+  }
+  return true;
+}
+
+export function toggleConnection(connections, sourceIndex, targetIndex) {
+  if (sourceIndex === targetIndex) return connections;
+  const pair = [Math.min(sourceIndex, targetIndex), Math.max(sourceIndex, targetIndex)];
+  const exists = connections.some(
+    ([a, b]) => a === pair[0] && b === pair[1]
+  );
+  if (exists) {
+    return connections.filter(([a, b]) => !(a === pair[0] && b === pair[1]));
+  }
+  return [...connections, pair];
+}
+
+export function moveSortItem(currentOrder, fromIndex, toIndex) {
+  const newOrder = [...currentOrder];
+  const [item] = newOrder.splice(fromIndex, 1);
+  newOrder.splice(toIndex, 0, item);
+  return newOrder;
+}
+
 export function summarizeLessonOutcome({ quizAttempt, correct }) {
   if (!correct) {
     return "需要继续巩固";
@@ -168,9 +232,7 @@ export function advanceFlow(state, event) {
         slideIndex: Math.min(state.slideIndex + 1, event.slideCount - 1),
       };
     case "enter-quiz":
-      if (!event.boardSolved) {
-        return state;
-      }
+      // 允许跳过完成要求直接进入测验
       return {
         ...state,
         phase: "quizzing",
