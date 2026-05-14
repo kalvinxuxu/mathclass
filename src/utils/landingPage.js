@@ -44,6 +44,25 @@ export function getLandingSecondaryCtaHref() {
   return "#current-progress";
 }
 
+export function getLandingViewFromSearch(search) {
+  const params = new URLSearchParams(search);
+  return params.get("view") === "classroom" ? "classroom" : "project";
+}
+
+export function getPageMetadata(view) {
+  if (view === "classroom") {
+    return {
+      title: "小学数学 AI 课堂",
+      description: "面向小学数学学习场景的可运行课堂原型。",
+    };
+  }
+
+  return {
+    title: "AI 数学课堂产品原型",
+    description: "一个正在持续打磨的 AI 数学课堂产品原型，支持讲解、互动练习与学习进度跟踪。",
+  };
+}
+
 export function getLandingPageContent() {
   return {
     hero: { ...hero },

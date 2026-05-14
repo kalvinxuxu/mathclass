@@ -5,6 +5,7 @@ import {
   getLandingPageContent,
   getLandingPrimaryCtaHref,
   getLandingSecondaryCtaHref,
+  getLandingViewFromSearch,
 } from "../src/utils/landingPage.js";
 
 test("landing page content uses the approved four-section order", () => {
@@ -29,4 +30,10 @@ test("landing page hero uses the approved investor-facing copy", () => {
 test("landing page CTAs route to classroom demo and progress section", () => {
   assert.equal(getLandingPrimaryCtaHref(), "?view=classroom");
   assert.equal(getLandingSecondaryCtaHref(), "#current-progress");
+});
+
+test("landing view defaults to project and only switches on explicit classroom query", () => {
+  assert.equal(getLandingViewFromSearch(""), "project");
+  assert.equal(getLandingViewFromSearch("?view=classroom"), "classroom");
+  assert.equal(getLandingViewFromSearch("?view=unknown"), "project");
 });

@@ -26,6 +26,13 @@ import {
   getUnitProgress,
   updateKnowledgePointStatus,
 } from "./utils/knowledgeGraph.js";
+import {
+  getLandingPageContent,
+  getLandingPrimaryCtaHref,
+  getLandingSecondaryCtaHref,
+  getLandingViewFromSearch,
+  getPageMetadata,
+} from "./utils/landingPage.js";
 
 const root = document.getElementById("root");
 const isTeacherMode = new URL(window.location.href).searchParams.get("mode") === "teacher";
@@ -111,6 +118,19 @@ function updateState(updater) {
 
 function getCurrentLesson() {
   return getLessonByIndex(state.lessonIndex);
+}
+
+function getCurrentView() {
+  return getLandingViewFromSearch(window.location.search);
+}
+
+function applyPageMetadata(view) {
+  const metadata = getPageMetadata(view);
+  document.title = metadata.title;
+  const description = document.querySelector('meta[name="description"]');
+  if (description) {
+    description.setAttribute("content", metadata.description);
+  }
 }
 
 function getSelectedCellsCount() {
@@ -1140,6 +1160,47 @@ function renderSummaryPanel(lesson, pkg) {
 
 
 function render() {
+  const view = getCurrentView();
+  applyPageMetadata(view);
+
+  if (view === "project") {
+    const content = getLandingPageContent();
+    root.innerHTML = `
+      <main class="landing-page">
+        <section class="hero">
+          <p class="hero__eyebrow">${content.hero.eyebrow}</p>
+          <h1 class="hero__title">${content.hero.title}</h1>
+          <p class="hero__subtitle">${content.hero.subtitle}</p>
+          <div class="hero__actions">
+            <a class="cta-primary" href="${getLandingPrimaryCtaHref()}">${content.hero.primaryCtaLabel}</a>
+            <a class="cta-secondary" href="${getLandingSecondaryCtaHref()}">${content.hero.secondaryCtaLabel}</a>
+          </div>
+        </section>
+        <section class="showcase-section" id="prototype-proof">
+          <h2>产品原型证明</h2>
+          <p>当前原型已支持课程讲解、互动练习、答题反馈与学习进度记录。</p>
+        </section>
+        <section class="showcase-section" id="current-progress">
+          <h2>当前进展</h2>
+          <ul>
+            <li>当前内容以五年级上册为起点</li>
+            <li>已形成讲解、练习、反馈、进度记录的基础学习流程</li>
+            <li>内容覆盖、课堂体验和交互细节仍在持续完善</li>
+          </ul>
+        </section>
+        <section class="showcase-section" id="expansion-path">
+          <h2>扩展路径</h2>
+          <ul>
+            <li>逐步扩展更多年级与知识点</li>
+            <li>复用已有课程组织方式继续扩课</li>
+            <li>持续增强讲解、互动、练习与反馈能力</li>
+          </ul>
+        </section>
+      </main>
+    `;
+    return;
+  }
+
   const lesson = getCurrentLesson();
   const pkg = buildLessonPackage(lesson);
 
@@ -1262,6 +1323,12 @@ function renderSlidePhase(lesson, pkg) {
           <span class="slide-type">${typeLabels[currentSlide.type] || ""}</span>
         </div>
 
+        ${lesson.visual ? `
+          <div class="visual-container">
+            ${renderVisual(lesson.visual)}
+          </div>
+        ` : ""}
+
         <h2 class="slide-title">${currentSlide.title}</h2>
 
         <div class="slide-body">
@@ -1293,38 +1360,20 @@ function renderSlidePhase(lesson, pkg) {
 }
 
 function renderInteractPhase(lesson, pkg) {
-  const interaction = pkg.interaction;
-  const cellCount = interaction.rows * interaction.columns;
-  const selectedCells = state.selectedCells || [];
+  const boardConfig = resolveInteractionTemplate(lesson, state.boardTemplateOverride);
+  const { interaction, templateKey, template } = boardConfig;
 
   return `
     <div class="phase-container phase-container--interact">
       <div class="phase-content">
         <div class="interact-header">
-          <span class="interact-label">交互练习</span>
+          <span class="interact-label">${template.label}</span>
           <h2 class="interact-title">${interaction.conceptAction.split("。")[0]}</h2>
           <p class="interact-prompt">${interaction.prompt}</p>
         </div>
 
         <div class="interact-board">
-          <div class="board-container">
-            <div class="board-cells" style="grid-template-columns: repeat(${interaction.columns}, 1fr);">
-              ${Array.from({ length: cellCount }, (_, i) => `
-                <div
-                  class="board-cell ${selectedCells.includes(i) ? "board-cell--selected" : ""}"
-                  data-action="toggle-cell"
-                  data-cell-index="${i}"
-                ></div>
-              `).join("")}
-            </div>
-            <p class="board-label">${interaction.label}</p>
-          </div>
-
-          ${interaction.hint ? `
-            <div class="interact-hint">
-              💡 ${interaction.hint}
-            </div>
-          ` : ""}
+          ${renderBoardBody(boardConfig)}
         </div>
       </div>
 
