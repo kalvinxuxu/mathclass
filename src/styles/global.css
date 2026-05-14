@@ -1625,3 +1625,81 @@ input {
 .process-step__label {
   font-size: 1rem;
 }
+
+/* Project Showcase */
+.project-shell {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 40px 20px 72px;
+}
+
+.project-hero {
+  padding: 36px 32px;
+  border: 1px solid var(--border);
+  border-radius: 28px;
+  background: linear-gradient(180deg, #fffdf8 0%, #ffffff 100%);
+  box-shadow: 0 12px 36px rgba(61, 44, 30, 0.08);
+}
+
+.project-hero h1 {
+  margin: 10px 0 12px;
+  font-size: clamp(2.4rem, 5vw, 4.4rem);
+  line-height: 0.98;
+  letter-spacing: -0.04em;
+}
+
+.project-hero__subtitle {
+  max-width: 42rem;
+  margin: 0;
+  color: var(--muted);
+  line-height: 1.7;
+}
+
+.project-hero__actions {
+  display: flex;
+  gap: 12px;
+  margin-top: 20px;
+  flex-wrap: wrap;
+}
+
+.project-section {
+  margin-top: 18px;
+  padding: 28px 28px 24px;
+  border-radius: 24px;
+  border: 1px solid var(--border);
+  background: #fff;
+}
+
+.project-proof-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 18px;
+}
+
+.project-proof-card {
+  min-height: 200px;
+  padding: 18px;
+  border-radius: 20px;
+  background: var(--panel-soft);
+  border: 1px solid var(--border);
+  display: grid;
+  align-items: end;
+  color: var(--text);
+  font-weight: 600;
+}
+
+@media (max-width: 768px) {
+  .project-shell {
+    padding: 24px 16px 48px;
+  }
+
+  .project-hero,
+  .project-section {
+    padding: 22px 18px;
+  }
+
+  .project-proof-grid {
+    grid-template-columns: 1fr;
+  }
+}
