@@ -1182,7 +1182,7 @@ function render() {
   if (view === "project") {
     root.innerHTML = `
       <main class="landing-page">
-        ${renderLandingSections()}
+        ${renderProjectShowcase()}
       </main>
     `;
     return;
