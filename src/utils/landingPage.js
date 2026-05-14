@@ -46,7 +46,7 @@ export function getLandingSecondaryCtaHref() {
 
 export function getLandingPageContent() {
   return {
-    hero,
-    sections,
+    hero: { ...hero },
+    sections: sections.map((s) => ({ ...s })),
   };
 }
