@@ -1,0 +1,52 @@
+const hero = {
+  eyebrow: "Project Showcase",
+  title: "一个正在持续打磨的 AI 数学课堂产品原型",
+  subtitle: "支持讲解、互动练习与学习进度跟踪的数学课堂原型",
+  primaryCtaLabel: "查看产品演示",
+  secondaryCtaLabel: "了解当前进展",
+};
+
+const sections = [
+  {
+    id: "hero",
+    title: hero.title,
+  },
+  {
+    id: "prototype-proof",
+    title: "产品原型证明",
+    summary: "当前原型已支持课程讲解、互动练习、答题反馈与学习进度记录。",
+  },
+  {
+    id: "current-progress",
+    title: "当前进展",
+    bullets: [
+      "当前内容以五年级上册为起点",
+      "已形成讲解、练习、反馈、进度记录的基础学习流程",
+      "内容覆盖、课堂体验和交互细节仍在持续完善",
+    ],
+  },
+  {
+    id: "expansion-path",
+    title: "扩展路径",
+    bullets: [
+      "逐步扩展更多年级与知识点",
+      "复用已有课程组织方式继续扩课",
+      "持续增强讲解、互动、练习与反馈能力",
+    ],
+  },
+];
+
+export function getLandingPrimaryCtaHref() {
+  return "?view=classroom";
+}
+
+export function getLandingSecondaryCtaHref() {
+  return "#current-progress";
+}
+
+export function getLandingPageContent() {
+  return {
+    hero,
+    sections,
+  };
+}

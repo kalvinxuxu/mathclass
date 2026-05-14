@@ -9,6 +9,7 @@ const files = [
   "src/services/tts.js",
   "src/utils/classroom.js",
   "src/utils/interactionBoard.js",
+  "src/utils/landingPage.js",
   "src/utils/quiz.js",
   "src/utils/speech.js",
   "src/styles/global.css",
