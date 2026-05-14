@@ -37,3 +37,20 @@ test("landing view defaults to project and only switches on explicit classroom q
   assert.equal(getLandingViewFromSearch("?view=classroom"), "classroom");
   assert.equal(getLandingViewFromSearch("?view=unknown"), "project");
 });
+
+test("landing prototype proof section exposes screenshot-focused evidence copy", () => {
+  const content = getLandingPageContent();
+  const proof = content.sections.find((section) => section.id === "prototype-proof");
+
+  assert.equal(proof.title, "产品原型证明");
+  assert.match(proof.summary, /课程讲解/);
+  assert.match(proof.summary, /互动练习/);
+  assert.match(proof.summary, /进度记录/);
+});
+
+test("landing hero CTA labels stay aligned with the approved spec", () => {
+  const content = getLandingPageContent();
+
+  assert.equal(content.hero.primaryCtaLabel, "查看产品演示");
+  assert.equal(content.hero.secondaryCtaLabel, "了解当前进展");
+});

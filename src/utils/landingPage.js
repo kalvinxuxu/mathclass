@@ -69,3 +69,46 @@ export function getLandingPageContent() {
     sections: sections.map((s) => ({ ...s })),
   };
 }
+
+export function renderLandingSections() {
+  const content = getLandingPageContent();
+
+  return `
+    <section class="project-hero">
+      <p class="project-hero__eyebrow">${content.hero.eyebrow}</p>
+      <h1>${content.hero.title}</h1>
+      <p class="project-hero__subtitle">${content.hero.subtitle}</p>
+      <div class="project-hero__actions">
+        <a class="primary-button" href="${getLandingPrimaryCtaHref()}">${content.hero.primaryCtaLabel}</a>
+        <a class="secondary-button" href="${getLandingSecondaryCtaHref()}">${content.hero.secondaryCtaLabel}</a>
+      </div>
+    </section>
+    <section class="project-section" id="prototype-proof">
+      <h2>产品原型证明</h2>
+      <p>当前原型已支持课程讲解、互动练习、答题反馈与学习进度记录。</p>
+      <div class="project-proof-grid">
+        <article class="project-proof-card">课堂讲解流程</article>
+        <article class="project-proof-card">互动练习界面</article>
+        <article class="project-proof-card">学习进度记录</article>
+      </div>
+    </section>
+    <section class="project-section" id="current-progress">
+      <h2>当前进展</h2>
+      <ul>
+        ${content.sections
+          .find((section) => section.id === "current-progress")
+          .bullets.map((item) => `<li>${item}</li>`)
+          .join("")}
+      </ul>
+    </section>
+    <section class="project-section" id="expansion-path">
+      <h2>扩展路径</h2>
+      <ul>
+        ${content.sections
+          .find((section) => section.id === "expansion-path")
+          .bullets.map((item) => `<li>${item}</li>`)
+          .join("")}
+      </ul>
+    </section>
+  `;
+}

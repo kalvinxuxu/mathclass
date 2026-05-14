@@ -32,6 +32,7 @@ import {
   getLandingSecondaryCtaHref,
   getLandingViewFromSearch,
   getPageMetadata,
+  renderLandingSections,
 } from "./utils/landingPage.js";
 
 const root = document.getElementById("root");
@@ -122,6 +123,21 @@ function getCurrentLesson() {
 
 function getCurrentView() {
   return getLandingViewFromSearch(window.location.search);
+}
+
+function renderProjectShowcase() {
+  return `
+    <div class="project-shell">
+      ${renderLandingSections()}
+    </div>
+  `;
+}
+
+function navigateToClassroomView() {
+  const url = new URL(window.location.href);
+  url.searchParams.set("view", "classroom");
+  window.history.pushState({}, "", url);
+  render();
 }
 
 function applyPageMetadata(view) {
@@ -1164,38 +1180,9 @@ function render() {
   applyPageMetadata(view);
 
   if (view === "project") {
-    const content = getLandingPageContent();
     root.innerHTML = `
       <main class="landing-page">
-        <section class="hero">
-          <p class="hero__eyebrow">${content.hero.eyebrow}</p>
-          <h1 class="hero__title">${content.hero.title}</h1>
-          <p class="hero__subtitle">${content.hero.subtitle}</p>
-          <div class="hero__actions">
-            <a class="cta-primary" href="${getLandingPrimaryCtaHref()}">${content.hero.primaryCtaLabel}</a>
-            <a class="cta-secondary" href="${getLandingSecondaryCtaHref()}">${content.hero.secondaryCtaLabel}</a>
-          </div>
-        </section>
-        <section class="showcase-section" id="prototype-proof">
-          <h2>产品原型证明</h2>
-          <p>当前原型已支持课程讲解、互动练习、答题反馈与学习进度记录。</p>
-        </section>
-        <section class="showcase-section" id="current-progress">
-          <h2>当前进展</h2>
-          <ul>
-            <li>当前内容以五年级上册为起点</li>
-            <li>已形成讲解、练习、反馈、进度记录的基础学习流程</li>
-            <li>内容覆盖、课堂体验和交互细节仍在持续完善</li>
-          </ul>
-        </section>
-        <section class="showcase-section" id="expansion-path">
-          <h2>扩展路径</h2>
-          <ul>
-            <li>逐步扩展更多年级与知识点</li>
-            <li>复用已有课程组织方式继续扩课</li>
-            <li>持续增强讲解、互动、练习与反馈能力</li>
-          </ul>
-        </section>
+        ${renderLandingSections()}
       </main>
     `;
     return;
@@ -1522,6 +1509,12 @@ function renderCompletedPhase(lesson, pkg) {
 function handleClick(event) {
   const target = event.target;
   if (!(target instanceof HTMLElement)) {
+    return;
+  }
+
+  const linkTarget = target.closest("[data-action='open-classroom-demo']");
+  if (linkTarget instanceof HTMLElement) {
+    navigateToClassroomView();
     return;
   }
 
