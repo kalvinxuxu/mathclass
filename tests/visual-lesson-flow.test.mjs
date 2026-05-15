@@ -114,3 +114,21 @@ test("geometry lessons are no longer marked interactive-board-first", () => {
   assert.equal(pkg2.visual?.domain, "geometry");
   assert.equal(pkg3.visual?.domain, "geometry");
 });
+
+test("equation concept lesson exposes equation visual metadata", () => {
+  const pkg = getLessonPackage("equation-concept");
+  assert.equal(pkg.visual.domain, "equation");
+  assert.equal(pkg.visual.sceneType, "balance-basic");
+});
+
+test("set concept lesson exposes set visual metadata", () => {
+  const pkg = getLessonPackage("set-concept");
+  assert.equal(pkg.visual.domain, "set");
+  assert.equal(pkg.visual.sceneType, "venn-two-groups");
+});
+
+test("direction lesson exposes route-aware visual metadata", () => {
+  const pkg = getLessonPackage("direction-description");
+  assert.equal(pkg.visual.domain, "direction");
+  assert.equal(pkg.visual.sceneType, "direction-basic");
+});

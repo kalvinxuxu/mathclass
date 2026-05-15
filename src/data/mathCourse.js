@@ -852,11 +852,11 @@ export const lessonPackages = [
       ],
     }),
     visual: {
-      type: "direction",
-      data: {
-        directions: [
-          { angle: 45, label: "NE", distance: 3 },
-          { angle: 180, label: "S", distance: 4 }
+      domain: "direction",
+      sceneType: "direction-basic",
+      params: {
+        route: [
+          { heading: "NE", angle: 40, distance: 2, label: "台风中心" }
         ]
       }
     },
@@ -1176,6 +1176,18 @@ export const lessonPackages = [
         ["小明写了三个式子：8 + 3 = 11、x + 3 = 11、x + y = 15。哪个是方程？", ["x + 3 = 11 和 x + y = 15", "只有 x + 3 = 11", "全部都是", "8 + 3 = 11"], 0, "后两个含有未知数且是等式。", "判断两个条件。"],
       ],
     }),
+    visual: {
+      domain: "equation",
+      sceneType: "balance-basic",
+      params: {
+        left: [{ kind: "unknown", label: "x" }, { kind: "value", label: "3" }],
+        right: [{ kind: "value", label: "8" }]
+      }
+    },
+    slideVisuals: [
+      { domain: "equation", sceneType: "balance-basic", params: { left: [{ kind: "unknown", label: "x" }], right: [{ kind: "value", label: "?" }] } },
+      { domain: "equation", sceneType: "balance-basic", params: { left: [{ kind: "unknown", label: "x" }, { kind: "value", label: "3" }], right: [{ kind: "value", label: "8" }] } }
+    ],
     summary: "你已经理解方程是含有未知数的等式。",
     masteryHint: "方程 = 含有未知数 + 是等式，两者缺一不可。",
     nextPreview: "下一课学习解简单方程。",
@@ -1239,6 +1251,14 @@ export const lessonPackages = [
         ["解方程 2(x + 3) = 14，x = ?", ["4", "5", "3", "无法确定"], 0, "x + 3 = 7，x = 4。", "先展开括号再解。"],
       ],
     }),
+    visual: {
+      domain: "equation",
+      sceneType: "balance-basic",
+      params: {
+        left: [{ kind: "unknown", label: "x" }],
+        right: [{ kind: "value", label: "?" }]
+      }
+    },
     summary: "你已经学会用等式性质解简单方程。",
     masteryHint: "方程两边同时加、减、乘、除同一个数，注意除数不能为 0。",
     nextPreview: "下一课学习方程的应用。",
@@ -1677,11 +1697,12 @@ export const lessonPackages = [
       ],
     }),
     visual: {
-      type: "venn",
-      data: {
+      domain: "set",
+      sceneType: "venn-two-groups",
+      params: {
         sets: [
-          { label: "集合 A", x: 110, y: 150, r: 80 },
-          { label: "集合 B", x: 190, y: 150, r: 80 }
+          { label: "数学", x: 110, y: 150, r: 80 },
+          { label: "语文", x: 190, y: 150, r: 80 }
         ]
       }
     },
