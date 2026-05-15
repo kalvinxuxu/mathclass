@@ -1344,7 +1344,16 @@ export const lessonPackages = [
     questionBank: bank("parallelogram-area", "计算平行四边形的面积", "底和高不对应", {
       1: [
         ["平行四边形的面积公式是什么？", ["底 × 高", "边长 × 边长", "对角线相乘", "无法确定"], 0, "平行四边形面积 = 底 × 高。", "记住公式。"],
-        ["平行四边形的底是 5 厘米，高是 3 厘米，面积是多少？", ["15 平方厘米", "8 平方厘米", "2 平方厘米", "无法确定"], 0, "5 × 3 = 15 平方厘米。", "注意单位是平方厘米。"],
+        ["平行四边形的底是 5 厘米，高是 3 厘米，面积是多少？", ["15 平方厘米", "8 平方厘米", "2 平方厘米", "无法确定"], 0, "5 × 3 = 15 平方厘米。", "注意单位是平方厘米。",
+        {
+          visual: {
+            domain: "geometry",
+            sceneType: "parallelogram-area-cut",
+            params: { base: 5, height: 3, skew: 2 },
+            annotations: { showBase: true, showHeight: true }
+          }
+        }
+      ],
       ],
       2: [
         ["平行四边形的面积是 24 平方厘米，底是 6 厘米，高是多少？", ["4 厘米", "3 厘米", "18 厘米", "无法确定"], 0, "高 = 面积 ÷ 底 = 24 ÷ 6 = 4 厘米。", "高 = 面积 ÷ 底。"],
@@ -1368,6 +1377,17 @@ export const lessonPackages = [
     summary: "你已经掌握平行四边形面积 = 底 × 高。",
     masteryHint: "平行四边形的面积 = 底 × 对应高，注意底和高的对应关系。",
     nextPreview: "下一课学习三角形的面积。",
+    visual: {
+      domain: "geometry",
+      sceneType: "parallelogram-area-cut",
+      params: { base: 6, height: 4, skew: 2 },
+      annotations: { showBase: true, showHeight: true }
+    },
+    slideVisuals: [
+      { domain: "geometry", sceneType: "parallelogram-area-cut", params: { base: 6, height: 4, skew: 2 }, steps: [{ key: "original", reveal: ["shape"] }] },
+      { domain: "geometry", sceneType: "parallelogram-area-cut", params: { base: 6, height: 4, skew: 2 }, steps: [{ key: "cut", reveal: ["shape", "cut-line"] }] },
+      { domain: "geometry", sceneType: "parallelogram-area-cut", params: { base: 6, height: 4, skew: 2 }, steps: [{ key: "result", reveal: ["rectangle-result"] }] }
+    ],
   },
   {
     curriculumId: "renjiao-grade5-volume1",
@@ -1405,7 +1425,16 @@ export const lessonPackages = [
     questionBank: bank("triangle-area", "计算三角形的面积", "忘记除以 2", {
       1: [
         ["三角形的面积公式是什么？", ["底 × 高 ÷ 2", "底 × 高", "边长²", "无法确定"], 0, "三角形面积 = 底 × 高 ÷ 2。", "公式要记完整。"],
-        ["三角形的底是 6 厘米，高是 4 厘米，面积是多少？", ["12 平方厘米", "24 平方厘米", "10 平方厘米", "无法确定"], 0, "6 × 4 ÷ 2 = 12 平方厘米。", "注意除以 2。"],
+        ["三角形的底是 6 厘米，高是 4 厘米，面积是多少？", ["12 平方厘米", "24 平方厘米", "10 平方厘米", "无法确定"], 0, "6 × 4 ÷ 2 = 12 平方厘米。", "注意除以 2。",
+        {
+          visual: {
+            domain: "geometry",
+            sceneType: "triangle-area-cut",
+            params: { base: 6, height: 4, skew: 0 },
+            annotations: { showBase: true, showHeight: true }
+          }
+        }
+      ],
       ],
       2: [
         ["三角形的面积是 15 平方厘米，底是 5 厘米，高是多少？", ["6 厘米", "3 厘米", "10 厘米", "无法确定"], 0, "高 = 面积 × 2 ÷ 底 = 15 × 2 ÷ 5 = 6 厘米。", "逆运算：先乘 2 再除以底。"],
@@ -1429,6 +1458,17 @@ export const lessonPackages = [
     summary: "你已经掌握三角形面积 = 底 × 高 ÷ 2。",
     masteryHint: "三角形面积是等底等高平行四边形面积的一半，除以 2 不能忘。",
     nextPreview: "下一课学习梯形的面积。",
+    visual: {
+      domain: "geometry",
+      sceneType: "triangle-area-cut",
+      params: { base: 8, height: 5, skew: 0 },
+      annotations: { showBase: true, showHeight: true }
+    },
+    slideVisuals: [
+      { domain: "geometry", sceneType: "triangle-area-cut", params: { base: 8, height: 5, skew: 0 }, steps: [{ key: "original", reveal: ["shape"] }] },
+      { domain: "geometry", sceneType: "triangle-area-cut", params: { base: 8, height: 5, skew: 0 }, steps: [{ key: "cut", reveal: ["shape", "cut-line"] }] },
+      { domain: "geometry", sceneType: "triangle-area-cut", params: { base: 8, height: 5, skew: 0 }, steps: [{ key: "result", reveal: ["parallelogram-result"] }] }
+    ],
   },
   {
     curriculumId: "renjiao-grade5-volume1",
@@ -1466,7 +1506,16 @@ export const lessonPackages = [
     questionBank: bank("trapezoid-area", "计算梯形的面积", "忘记加上下底或忘记除以 2", {
       1: [
         ["梯形的面积公式是什么？", ["(上底+下底)×高÷2", "底×高÷2", "边长²", "无法确定"], 0, "梯形面积 = (上底+下底) × 高 ÷ 2。", "公式有两个部分需要记忆。"],
-        ["梯形的上底是 3 厘米，下底是 5 厘米，高是 4 厘米，面积是多少？", ["16 平方厘米", "12 平方厘米", "60 平方厘米", "无法确定"], 0, "(3+5) × 4 ÷ 2 = 16 平方厘米。", "先加后乘再除。"],
+        ["梯形的上底是 3 厘米，下底是 5 厘米，高是 4 厘米，面积是多少？", ["16 平方厘米", "12 平方厘米", "60 平方厘米", "无法确定"], 0, "(3+5) × 4 ÷ 2 = 16 平方厘米。", "先加后乘再除。",
+        {
+          visual: {
+            domain: "geometry",
+            sceneType: "trapezoid-area-cut",
+            params: { topBase: 3, bottomBase: 5, height: 4 },
+            annotations: { showBase: true, showHeight: true }
+          }
+        }
+      ],
       ],
       2: [
         ["梯形的面积是 30 平方厘米，上底是 4 厘米，下底是 6 厘米，高是多少？", ["3 厘米", "5 厘米", "2 厘米", "无法确定"], 0, "高 = 30 × 2 ÷ (4+6) = 60 ÷ 10 = 6...不对，60÷10=6...应该是 3，高 = 30 × 2 ÷ (4+6) = 60 ÷ 10 = 6 厘米？不对，(4+6)=10，60÷10=6？等等，30×2=60，60÷10=6。答案是 6 厘米。", "高 = 面积 × 2 ÷ (上底+下底)。"],
@@ -1490,6 +1539,17 @@ export const lessonPackages = [
     summary: "你已经掌握梯形面积 = (上底 + 下底) × 高 ÷ 2。",
     masteryHint: "梯形面积公式是 (上底+下底)×高÷2，注意是上底加下底，不是两条腰。",
     nextPreview: "下一课学习组合图形的面积。",
+    visual: {
+      domain: "geometry",
+      sceneType: "trapezoid-area-cut",
+      params: { topBase: 3, bottomBase: 5, height: 4 },
+      annotations: { showBase: true, showHeight: true }
+    },
+    slideVisuals: [
+      { domain: "geometry", sceneType: "trapezoid-area-cut", params: { topBase: 3, bottomBase: 5, height: 4 }, steps: [{ key: "original", reveal: ["shape"] }] },
+      { domain: "geometry", sceneType: "trapezoid-area-cut", params: { topBase: 3, bottomBase: 5, height: 4 }, steps: [{ key: "cut", reveal: ["shape", "cut-line"] }] },
+      { domain: "geometry", sceneType: "trapezoid-area-cut", params: { topBase: 3, bottomBase: 5, height: 4 }, steps: [{ key: "result", reveal: ["parallelogram-result"] }] }
+    ],
   },
   {
     curriculumId: "renjiao-grade5-volume1",

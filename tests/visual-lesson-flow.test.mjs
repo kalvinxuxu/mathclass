@@ -98,3 +98,19 @@ test("parallelogram-area lesson exists in curriculum", () => {
   assert.ok(pkg, "Should find parallelogram-area lesson");
   assert.equal(pkg.id, "parallelogram-area", "Should have correct id");
 });
+
+test("parallelogram lesson uses geometry domain visual config", () => {
+  const pkg = getLessonPackage("parallelogram-area");
+  assert.equal(pkg.visual.domain, "geometry");
+  assert.equal(pkg.visual.sceneType, "parallelogram-area-cut");
+});
+
+test("geometry lessons are no longer marked interactive-board-first", () => {
+  const pkg1 = getLessonPackage("parallelogram-area");
+  const pkg2 = getLessonPackage("triangle-area");
+  const pkg3 = getLessonPackage("trapezoid-area");
+
+  assert.equal(pkg1.visual?.domain, "geometry");
+  assert.equal(pkg2.visual?.domain, "geometry");
+  assert.equal(pkg3.visual?.domain, "geometry");
+});
