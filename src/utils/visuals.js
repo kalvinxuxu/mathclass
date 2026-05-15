@@ -3,6 +3,21 @@
  * Supports: venn, coordinate, direction, process, area
  */
 
+import { normalizeVisualConfig, withVisualFrame } from "./visualEngines/base.js";
+import { renderGeometryVisual } from "./visualEngines/geometry.js";
+import { renderEquationVisual } from "./visualEngines/equation.js";
+import { renderSetVisual } from "./visualEngines/set.js";
+import { renderDirectionVisual } from "./visualEngines/direction.js";
+
+const RENDERERS = {
+  geometry: renderGeometryVisual,
+  equation: renderEquationVisual,
+  set: renderSetVisual,
+  direction: renderDirectionVisual,
+};
+
+export { normalizeVisualConfig } from "./visualEngines/base.js";
+
 /**
  * Render a Venn diagram SVG for set concepts
  * @param {Object} data - { sets: [{label, x, y, r}], intersections: [] }
@@ -146,19 +161,15 @@ export function renderProcessDiagram(data) {
  * @param {Object} visual - { type: string, data: object }
  * @returns {string} Rendered visual markup
  */
-export function renderVisual(visual) {
-  if (!visual || !visual.type) return "";
+export function renderVisual(visual, options = {}) {
+  const normalized = normalizeVisualConfig(visual);
+  if (!normalized) return "";
 
-  switch (visual.type) {
-    case "venn":
-      return renderVennDiagram(visual.data);
-    case "coordinate":
-      return renderCoordinateGrid(visual.data);
-    case "direction":
-      return renderDirectionDiagram(visual.data);
-    case "process":
-      return renderProcessDiagram(visual.data);
-    default:
-      return "";
-  }
+  const renderer = RENDERERS[normalized.domain];
+  if (!renderer) return "";
+
+  return withVisualFrame(
+    normalized.domain,
+    renderer(normalized, options),
+  );
 }
