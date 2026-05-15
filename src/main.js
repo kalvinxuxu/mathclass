@@ -1263,11 +1263,15 @@ function renderAISpeakingPhase(lesson, pkg) {
           ` : ""}
         </div>
 
-        ${lesson.visual ? `
-          <div class="visual-container">
-            ${renderVisual(lesson.visual)}
-          </div>
-        ` : ""}
+        ${(() => {
+          const visual = getActiveVisual({
+            lesson,
+            quiz: pkg.quiz,
+            phase: "slides",
+            slideIndex: state.slideIndex || 0
+          });
+          return renderVisualBlock(visual);
+        })()}
 
         <div class="ai-title">${lesson.title}</div>
 
