@@ -1,6 +1,6 @@
 /**
  * Visual diagram rendering utilities
- * Supports: venn, coordinate, direction, process, area
+ * Supports: geometry, equation, set, direction, coordinate, process (plus venn for set)
  */
 
 import { normalizeVisualConfig, withVisualFrame } from "./visualEngines/base.js";
@@ -14,6 +14,8 @@ const RENDERERS = {
   equation: renderEquationVisual,
   set: renderSetVisual,
   direction: renderDirectionVisual,
+  coordinate: (visual) => renderCoordinateGrid(visual.params || visual.data),
+  process: (visual) => renderProcessDiagram(visual.params || visual.data),
 };
 
 export { normalizeVisualConfig } from "./visualEngines/base.js";
