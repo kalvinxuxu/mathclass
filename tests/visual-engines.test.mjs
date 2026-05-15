@@ -29,3 +29,34 @@ test("renderVisual dispatches new domain-based visuals", () => {
   assert.match(markup, /底/i);
   assert.match(markup, /高/i);
 });
+
+test("geometry engine renders parallelogram with base and height labels", () => {
+  const markup = renderVisual({
+    domain: "geometry",
+    sceneType: "parallelogram-area-cut",
+    params: { base: 6, height: 4, skew: 2 },
+    annotations: { showBase: true, showHeight: true }
+  });
+
+  assert.match(markup, /平行四边形/i);
+  assert.match(markup, /base-label/i);
+  assert.match(markup, /height-label/i);
+});
+
+test("geometry engine can reveal cut line and rectangle result by step", () => {
+  const markup = renderVisual(
+    {
+      domain: "geometry",
+      sceneType: "parallelogram-area-cut",
+      params: { base: 6, height: 4, skew: 2 },
+      steps: [
+        { key: "original", reveal: ["shape"] },
+        { key: "cut", reveal: ["shape", "cut-line"] },
+        { key: "result", reveal: ["rectangle-result"] }
+      ]
+    },
+    { stepKey: "result" },
+  );
+
+  assert.match(markup, /rectangle-result/i);
+});
