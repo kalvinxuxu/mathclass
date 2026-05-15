@@ -132,3 +132,13 @@ test("direction lesson exposes route-aware visual metadata", () => {
   assert.equal(pkg.visual.domain, "direction");
   assert.equal(pkg.visual.sceneType, "direction-basic");
 });
+
+test("migrated lessons do not render generic board labels in interact phase", () => {
+  const html = renderLessonViewForTest(getLessonPackage("parallelogram-area"), {
+    phase: "interact",
+  });
+
+  assert.doesNotMatch(html, /通用理解板/i);
+  assert.doesNotMatch(html, />1</);
+  assert.match(html, /data-visual-domain="geometry"/i);
+});

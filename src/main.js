@@ -17,7 +17,7 @@ import {
   resolveInteractionTemplate,
 } from "./utils/interactionBoard.js";
 import { evaluateQuizSelection, selectGuideQuestions } from "./utils/quiz.js";
-import { isInteractionSolved } from "./utils/exercise.js";
+import { isInteractionSolved, shouldUseInteractiveBoard } from "./utils/exercise.js";
 import { createNarrationPlayer } from "./utils/speech.js";
 import { renderVisualBlock, getActiveVisual } from "./utils/lessonVisual.js";
 import { getProgress, saveProgress } from "./utils/progress.js";
@@ -1353,9 +1353,37 @@ function renderSlidePhase(lesson, pkg) {
   `;
 }
 
+function shouldRenderInteractiveBoard(lesson) {
+  if (lesson.visual?.domain) {
+    return false;
+  }
+
+  return shouldUseInteractiveBoard(lesson.knowledgePointId);
+}
+
 function renderInteractPhase(lesson, pkg) {
   const boardConfig = resolveInteractionTemplate(lesson, state.boardTemplateOverride);
   const { interaction, templateKey, template } = boardConfig;
+
+  // Migrated lessons with visual.domain skip the generic board in interact phase
+  if (!shouldRenderInteractiveBoard(lesson)) {
+    const visual = getActiveVisual({ lesson, quiz: pkg.quiz, phase: "interact", slideIndex: state.slideIndex || 0 });
+    return `
+      <div class="phase-container phase-container--interact">
+        <div class="phase-content">
+          <div class="interact-header">
+            <span class="interact-label">图示理解</span>
+            <h2 class="interact-title">${interaction.conceptAction.split("。")[0]}</h2>
+            <p class="interact-prompt">${interaction.prompt}</p>
+          </div>
+          ${renderVisualBlock(visual)}
+        </div>
+        <div class="phase-actions">
+          <button class="btn btn--primary" data-action="submit-board">进入练习</button>
+        </div>
+      </div>
+    `;
+  }
 
   return `
     <div class="phase-container phase-container--interact">
