@@ -143,6 +143,8 @@ export const curriculum = {
     },
   ],};
 
+const sharedMeta2 = { curriculumId: "renjiao-grade5-volume2", unitId: "viewing-objects" };
+
 export const lessonPackages = [
   {
     ...sharedMeta,
