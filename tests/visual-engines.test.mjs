@@ -43,6 +43,55 @@ test("geometry engine renders parallelogram with base and height labels", () => 
   assert.match(markup, /height-label/i);
 });
 
+test("equation engine renders balance scene with unknown and equal groups", () => {
+  const markup = renderVisual({
+    domain: "equation",
+    sceneType: "balance-basic",
+    params: {
+      left: [{ kind: "unknown", label: "x" }, { kind: "value", label: "3" }],
+      right: [{ kind: "value", label: "8" }]
+    }
+  });
+
+  assert.match(markup, /data-visual-domain="equation"/i);
+  assert.match(markup, /unknown-block/i);
+  assert.match(markup, /equals-bar/i);
+});
+
+test("set engine renders overlap region and labels", () => {
+  const markup = renderVisual({
+    domain: "set",
+    sceneType: "venn-two-groups",
+    params: {
+      sets: [
+        { label: "数学", x: 120, y: 150, r: 80 },
+        { label: "语文", x: 200, y: 150, r: 80 }
+      ]
+    }
+  });
+
+  assert.match(markup, /数学/i);
+  assert.match(markup, /语文/i);
+  assert.match(markup, /circle/i);
+});
+
+test("direction engine renders compass labels and route arrows", () => {
+  const markup = renderVisual({
+    domain: "direction",
+    sceneType: "direction-route",
+    params: {
+      route: [
+        { heading: "NE", angle: 45, distance: 3, label: "第一段" },
+        { heading: "SW", angle: 225, distance: 2, label: "第二段" }
+      ]
+    }
+  });
+
+  assert.match(markup, /N/i);
+  assert.match(markup, /第一段/i);
+  assert.match(markup, /第二段/i);
+});
+
 test("geometry engine can reveal cut line and rectangle result by step", () => {
   const markup = renderVisual(
     {
