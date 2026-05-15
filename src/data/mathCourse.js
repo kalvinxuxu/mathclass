@@ -53,11 +53,11 @@ const sharedMeta = {
 };
 
 export const curriculum = {
-  id: "renjiao-grade5-volume1",
+  id: "renjiao-grade5-volume2",
   publisher: "人教版",
   subject: "math",
   grade: 5,
-  volume: "上册",
+  volume: "下册",
   units: [
     {
       id: "fraction-meaning-and-properties",
@@ -139,6 +139,84 @@ export const curriculum = {
       knowledgePoints: [
         { id: "set-concept", title: "集合", sequence: 1, objective: "理解集合的概念，能用集合图表示数量关系。", lessonPackageId: "set-concept" },
         { id: "chicken-rabbit-problem", title: "鸡兔同笼", sequence: 2, objective: "会用假设法解决鸡兔同笼问题。", lessonPackageId: "chicken-rabbit-problem" },
+      ],
+    },
+    {
+      id: "viewing-objects",
+      title: "观察物体",
+      sequence: 8,
+      overview: "从不同方向观察物体，理解三视图的概念。",
+      knowledgePoints: [
+        { id: "viewing-front-side", title: "从不同方向观察物体", sequence: 1, objective: "能从正面、侧面、上方观察物体。", lessonPackageId: "viewing-front-side" },
+        { id: "viewing-three-view", title: "从三个方向观察立体图形", sequence: 2, objective: "能根据三视图判断立体图形。", lessonPackageId: "viewing-three-view" },
+        { id: "viewing-application", title: "观察物体的应用", sequence: 3, objective: "能用三视图解决堆砌问题。", lessonPackageId: "viewing-application" },
+      ],
+    },
+    {
+      id: "factors-multiples",
+      title: "因数与倍数",
+      sequence: 9,
+      overview: "理解因数和倍数的概念，学会找因数，区分质数和合数。",
+      knowledgePoints: [
+        { id: "factor-multiple-concept", title: "因数和倍数的意义", sequence: 1, objective: "理解因数和倍数的关系。", lessonPackageId: "factor-multiple-concept" },
+        { id: "finding-factors", title: "找一个数的因数", sequence: 2, objective: "能有序找一个数的所有因数。", lessonPackageId: "finding-factors" },
+        { id: "prime-composite", title: "质数和合数", sequence: 3, objective: "能判断质数和合数。", lessonPackageId: "prime-composite" },
+        { id: "factor-properties", title: "因数的性质", sequence: 4, objective: "理解因数的传递性和公因数。", lessonPackageId: "factor-properties" },
+      ],
+    },
+    {
+      id: "cuboid-cube",
+      title: "长方体和正方体",
+      sequence: 10,
+      overview: "认识长方体和正方体的特征，计算表面积和体积。",
+      knowledgePoints: [
+        { id: "cuboid-features", title: "长方体的认识", sequence: 1, objective: "认识长方体的面、棱、顶点特征。", lessonPackageId: "cuboid-features" },
+        { id: "cube-features", title: "正方体的认识", sequence: 2, objective: "认识正方体的特征。", lessonPackageId: "cube-features" },
+        { id: "cuboid-cube-relationship", title: "长方体和正方体的关系", sequence: 3, objective: "理解两者的包含关系。", lessonPackageId: "cuboid-cube-relationship" },
+        { id: "cuboid-cube-surface-area", title: "长方体和正方体的表面积", sequence: 4, objective: "会计算表面积。", lessonPackageId: "cuboid-cube-surface-area" },
+        { id: "cuboid-cube-volume", title: "长方体和正方体的体积", sequence: 5, objective: "会计算体积。", lessonPackageId: "cuboid-cube-volume" },
+      ],
+    },
+    {
+      id: "fraction-addition-subtraction",
+      title: "分数的加法和减法",
+      sequence: 11,
+      overview: "掌握同分母和异分母分数的加减法运算。",
+      knowledgePoints: [
+        { id: "same-denominator-add", title: "同分母分数加法", sequence: 1, objective: "掌握同分母分数加法。", lessonPackageId: "same-denominator-add" },
+        { id: "same-denominator-subtract", title: "同分母分数减法", sequence: 2, objective: "掌握同分母分数减法。", lessonPackageId: "same-denominator-subtract" },
+        { id: "different-denominator-add", title: "异分母分数加法", sequence: 3, objective: "掌握异分母分数加法。", lessonPackageId: "different-denominator-add" },
+        { id: "mixed-number-operations", title: "带分数的加减法", sequence: 4, objective: "会计算带分数运算。", lessonPackageId: "mixed-number-operations" },
+      ],
+    },
+    {
+      id: "graphic-movement",
+      title: "图形的运动",
+      sequence: 12,
+      overview: "认识轴对称图形和旋转，理解图形变换。",
+      knowledgePoints: [
+        { id: "axial-symmetry", title: "轴对称图形", sequence: 1, objective: "认识轴对称图形和对称轴。", lessonPackageId: "axial-symmetry" },
+        { id: "rotation", title: "图形的旋转", sequence: 2, objective: "理解旋转的三要素。", lessonPackageId: "rotation" },
+      ],
+    },
+    {
+      id: "line-chart",
+      title: "折线统计图",
+      sequence: 13,
+      overview: "认识折线统计图，能读懂和分析折线图。",
+      knowledgePoints: [
+        { id: "line-chart-reading", title: "认识折线统计图", sequence: 1, objective: "能读懂折线统计图。", lessonPackageId: "line-chart-reading" },
+        { id: "line-chart-application", title: "折线统计图的应用", sequence: 2, objective: "能用折线图分析和预测。", lessonPackageId: "line-chart-application" },
+      ],
+    },
+    {
+      id: "math-corner-volume2",
+      title: "数学广角",
+      sequence: 14,
+      overview: "通过找次品和优化问题，培养逻辑推理能力。",
+      knowledgePoints: [
+        { id: "defective-product-logic", title: "找次品问题", sequence: 1, objective: "能用最优策略找出次品。", lessonPackageId: "defective-product-logic" },
+        { id: "optimization-thinking", title: "优化思想", sequence: 2, objective: "能用优化思想安排时间。", lessonPackageId: "optimization-thinking" },
       ],
     },
   ],};
