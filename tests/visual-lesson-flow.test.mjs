@@ -1,0 +1,100 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+
+import { renderLessonViewForTest, getActiveVisual, renderVisualBlock } from "../src/utils/lessonVisual.js";
+import { buildLessonPackage } from "../src/utils/classroom.js";
+import { lessons } from "../src/data/mathCourse.js";
+
+function getLessonPackage(lessonId) {
+  const lesson = lessons.find(l => l.id === lessonId);
+  if (!lesson) throw new Error(`Lesson not found: ${lessonId}`);
+  return buildLessonPackage(lesson);
+}
+
+test("getActiveVisual returns quiz visual in quiz phase when quiz.visual is set", () => {
+  // Create a mock lesson and quiz with different visuals
+  const lesson = { id: "test", visual: { type: "geometry", data: {} } };
+  const quiz = { visual: { type: "equation", data: {} } };
+
+  const result = getActiveVisual({ lesson, quiz, phase: "quiz", slideIndex: 0 });
+  assert.equal(result?.type, "equation", "Should prefer quiz visual in quiz phase");
+});
+
+test("getActiveVisual returns lesson.visual in slides phase", () => {
+  const lesson = { id: "test", visual: { type: "geometry", data: {} } };
+  const quiz = { visual: { type: "equation", data: {} } };
+
+  const result = getActiveVisual({ lesson, quiz, phase: "slides", slideIndex: 0 });
+  assert.equal(result?.type, "geometry", "Should use lesson visual in slides phase");
+});
+
+test("getActiveVisual returns slide-specific visual when slideVisuals array exists", () => {
+  const lesson = {
+    id: "test",
+    visual: { type: "default", data: {} },
+    slideVisuals: [
+      null,
+      { type: "slide-specific", data: {} }
+    ]
+  };
+  const quiz = { visual: { type: "equation", data: {} } };
+
+  const result = getActiveVisual({ lesson, quiz, phase: "slides", slideIndex: 1 });
+  assert.equal(result?.type, "slide-specific", "Should use slide-specific visual when available");
+});
+
+test("getActiveVisual returns null when no visual is set", () => {
+  const lesson = { id: "test" };
+  const quiz = {};
+
+  const result = getActiveVisual({ lesson, quiz, phase: "slides", slideIndex: 0 });
+  assert.equal(result, null, "Should return null when no visual is present");
+});
+
+test("renderVisualBlock returns empty string for null visual", () => {
+  const result = renderVisualBlock(null);
+  assert.equal(result, "", "Should return empty string for null visual");
+});
+
+test("renderVisualBlock returns visual-container with rendered visual", () => {
+  const visual = {
+    type: "geometry",
+    sceneType: "parallelogram-area-cut",
+    params: { base: 6, height: 4, skew: 2 }
+  };
+
+  const result = renderVisualBlock(visual);
+  assert.ok(result.includes("visual-container"), "Should include visual-container class");
+});
+
+test("renderLessonViewForTest handles missing quiz gracefully", () => {
+  const pkg = { id: "test", visual: { type: "test", data: {} } };
+
+  // Should not throw even with undefined quiz
+  const result = renderLessonViewForTest(pkg, { phase: "quiz", quizStepIndex: 0 });
+  // Returns empty since quiz is undefined and lesson has no quiz chain
+  assert.ok(typeof result === "string", "Should return a string");
+});
+
+test("renderLessonViewForTest works with lessons that have visuals", () => {
+  // Find a lesson with visual defined
+  const lessonWithVisual = lessons.find(l => l.visual);
+  if (!lessonWithVisual) {
+    // Skip if no lesson with visual - data not yet migrated
+    return;
+  }
+
+  const pkg = buildLessonPackage(lessonWithVisual);
+  const html = renderLessonViewForTest(pkg, { phase: "slides", slideIndex: 0 });
+
+  assert.ok(typeof html === "string", "Should return a string");
+  if (pkg.visual) {
+    assert.ok(html.includes("data-visual-domain="), "Should contain visual-domain when visual present");
+  }
+});
+
+test("parallelogram-area lesson exists in curriculum", () => {
+  const pkg = getLessonPackage("parallelogram-area");
+  assert.ok(pkg, "Should find parallelogram-area lesson");
+  assert.equal(pkg.id, "parallelogram-area", "Should have correct id");
+});

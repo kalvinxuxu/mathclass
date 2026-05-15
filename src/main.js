@@ -20,6 +20,7 @@ import { evaluateQuizSelection, selectGuideQuestions } from "./utils/quiz.js";
 import { isInteractionSolved } from "./utils/exercise.js";
 import { createNarrationPlayer } from "./utils/speech.js";
 import { renderVisual } from "./utils/visuals.js";
+import { renderVisualBlock, getActiveVisual } from "./utils/lessonVisual.js";
 import { getProgress, saveProgress } from "./utils/progress.js";
 import {
   getKnowledgeGraph,
@@ -1302,6 +1303,13 @@ function renderSlidePhase(lesson, pkg) {
     application: "应用",
   };
 
+  const visual = getActiveVisual({
+    lesson,
+    quiz: pkg.quiz,
+    phase: "slides",
+    slideIndex: state.slideIndex
+  });
+
   return `
     <div class="phase-container phase-container--slides">
       <div class="phase-content">
@@ -1310,11 +1318,7 @@ function renderSlidePhase(lesson, pkg) {
           <span class="slide-type">${typeLabels[currentSlide.type] || ""}</span>
         </div>
 
-        ${lesson.visual ? `
-          <div class="visual-container">
-            ${renderVisual(lesson.visual)}
-          </div>
-        ` : ""}
+        ${renderVisualBlock(visual)}
 
         <h2 class="slide-title">${currentSlide.title}</h2>
 
@@ -1406,6 +1410,13 @@ function renderQuizPhase(lesson, pkg) {
     `;
   }
 
+  const visual = getActiveVisual({
+    lesson,
+    quiz: activeQuiz,
+    phase: "quiz",
+    slideIndex: quizStepIndex
+  });
+
   return `
     <div class="phase-container phase-container--quiz">
       <div class="phase-content">
@@ -1413,6 +1424,8 @@ function renderQuizPhase(lesson, pkg) {
           <span class="quiz-progress">第 ${quizStepIndex + 1} 题 / 共 ${quizChain.length} 题</span>
           <span class="quiz-difficulty">${difficultyLabels[activeQuiz.difficulty] || ""}</span>
         </div>
+
+        ${renderVisualBlock(visual)}
 
         <div class="quiz-question">
           <p>${activeQuiz.question || activeQuiz.prompt}</p>
