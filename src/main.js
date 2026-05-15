@@ -19,7 +19,6 @@ import {
 import { evaluateQuizSelection, selectGuideQuestions } from "./utils/quiz.js";
 import { isInteractionSolved } from "./utils/exercise.js";
 import { createNarrationPlayer } from "./utils/speech.js";
-import { renderVisual } from "./utils/visuals.js";
 import { renderVisualBlock, getActiveVisual } from "./utils/lessonVisual.js";
 import { getProgress, saveProgress } from "./utils/progress.js";
 import {
@@ -1267,7 +1266,7 @@ function renderAISpeakingPhase(lesson, pkg) {
           const visual = getActiveVisual({
             lesson,
             quiz: pkg.quiz,
-            phase: "slides",
+            phase: "speaking",
             slideIndex: state.slideIndex || 0
           });
           return renderVisualBlock(visual);

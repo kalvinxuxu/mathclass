@@ -19,6 +19,11 @@ export function getActiveVisual({ lesson, quiz, phase, slideIndex }) {
     return lesson.slideVisuals[slideIndex];
   }
 
+  // "speaking" phase uses lesson.visual directly, not slideVisuals
+  if (phase === "speaking") {
+    return lesson.visual || null;
+  }
+
   return lesson.visual || null;
 }
 

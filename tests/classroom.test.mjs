@@ -34,7 +34,9 @@ test("curriculum exposes the Renjiao grade 5 lower-volume fraction unit", () => 
 });
 
 test("buildLessonPackage normalizes fraction unit lesson content", () => {
-  const pkg = buildLessonPackage(lessons[0]);
+  // Get fraction unit lessons
+  const fractionUnitLessons = lessons.filter(l => l.unitId === "fraction-meaning-and-properties");
+  const pkg = buildLessonPackage(fractionUnitLessons[0]);
   assert.equal(pkg.curriculumId, "renjiao-grade5-volume1");
   assert.equal(pkg.unitId, "fraction-meaning-and-properties");
   assert.equal(pkg.knowledgePointId, "fraction-meaning");
@@ -48,8 +50,9 @@ test("buildLessonPackage normalizes fraction unit lesson content", () => {
   assert.equal(pkg.quiz.question, pkg.quizChain[0].prompt);
   assert.equal(pkg.quiz.difficultyLabel, "概念识别");
   assert.equal(pkg.narrationTimeline.length, 3);
-  assert.equal(pkg.narrationTimeline[0].text, lessons[0].narration[0]);
-  assert.equal(lessons.length, 7);
+  assert.equal(pkg.narrationTimeline[0].text, fractionUnitLessons[0].narration[0]);
+  // Fraction unit has 7 lessons
+  assert.equal(fractionUnitLessons.length, 7);
 });
 
 test("advanceFlow follows the linear classroom path", () => {
