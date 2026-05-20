@@ -47,7 +47,11 @@ export function validateQuestionBank(questionBank) {
       continue;
     }
 
-    if (questions.length < 2 || questions.length > 3) {
+    if (level.stars <= 4) {
+      if (questions.length < 3) {
+        errors.push(`difficulty ${level.stars} must contain at least 3 questions for migrated lessons`);
+      }
+    } else if (questions.length < 2 || questions.length > 3) {
       errors.push(`difficulty ${level.stars} must contain 2-3 questions`);
     }
 
@@ -86,11 +90,35 @@ export function validateQuestionBank(questionBank) {
   return errors;
 }
 
+export function selectQuizChain(questionBank, options = {}) {
+  const {
+    maxDifficulty = 4,
+    questionsPerLevel = 3,
+  } = options;
+
+  const picked = [];
+  let step = 1;
+
+  for (let difficulty = 1; difficulty <= maxDifficulty; difficulty += 1) {
+    const questions = questionBank[difficulty] || [];
+    const slice = questions.slice(0, questionsPerLevel);
+    for (const question of slice) {
+      picked.push({
+        ...question,
+        step,
+      });
+      step += 1;
+    }
+  }
+
+  return picked;
+}
+
 export function selectDefaultQuizChain(questionBank) {
-  return [1, 2, 3].map((difficulty, index) => ({
-    ...questionBank[difficulty][0],
-    step: index + 1,
-  }));
+  return selectQuizChain(questionBank, {
+    maxDifficulty: 4,
+    questionsPerLevel: 3,
+  });
 }
 
 export function selectGuideQuestions(questionBank, count = 3, excludeIds = []) {

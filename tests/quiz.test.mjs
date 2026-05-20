@@ -27,10 +27,10 @@ function makeQuestion(difficulty, index, overrides = {}) {
 
 function makeQuestionBank(overrides = {}) {
   return {
-    1: [makeQuestion(1, 1), makeQuestion(1, 2)],
-    2: [makeQuestion(2, 1), makeQuestion(2, 2)],
-    3: [makeQuestion(3, 1), makeQuestion(3, 2)],
-    4: [makeQuestion(4, 1), makeQuestion(4, 2)],
+    1: [makeQuestion(1, 1), makeQuestion(1, 2), makeQuestion(1, 3)],
+    2: [makeQuestion(2, 1), makeQuestion(2, 2), makeQuestion(2, 3)],
+    3: [makeQuestion(3, 1), makeQuestion(3, 2), makeQuestion(3, 3)],
+    4: [makeQuestion(4, 1), makeQuestion(4, 2), makeQuestion(4, 3)],
     5: [makeQuestion(5, 1), makeQuestion(5, 2)],
     ...overrides,
   };
@@ -53,16 +53,16 @@ test("validateQuestionBank accepts five levels with two questions each", () => {
 
 test("validateQuestionBank catches missing levels and wrong counts", () => {
   const missingLevelErrors = validateQuestionBank({
-    1: [makeQuestion(1, 1), makeQuestion(1, 2)],
+    1: [makeQuestion(1, 1), makeQuestion(1, 2), makeQuestion(1, 3)],
   });
   const wrongCountErrors = validateQuestionBank(
     makeQuestionBank({
-      3: [makeQuestion(3, 1)],
+      3: [makeQuestion(3, 1), makeQuestion(3, 2)],
     }),
   );
 
   assert.equal(missingLevelErrors.includes("difficulty 2 must be an array"), true);
-  assert.equal(wrongCountErrors.includes("difficulty 3 must contain 2-3 questions"), true);
+  assert.equal(wrongCountErrors.includes("difficulty 3 must contain at least 3 questions for migrated lessons"), true);
 });
 
 test("validateQuestionBank rejects extra difficulty levels", () => {
@@ -106,12 +106,15 @@ test("validateQuestionBank reports malformed or incomplete questions", () => {
   assert.equal(errors.includes("difficulty 4 question 2 missing prompt"), true);
 });
 
-test("selectDefaultQuizChain picks one 1-star, 2-star, and 3-star question", () => {
+test("selectDefaultQuizChain picks 3 questions each from difficulties 1-4 (12 total)", () => {
   const chain = selectDefaultQuizChain(makeQuestionBank());
 
-  assert.equal(chain.length, 3);
-  assert.deepEqual(chain.map((question) => question.difficulty), [1, 2, 3]);
-  assert.deepEqual(chain.map((question) => question.step), [1, 2, 3]);
+  assert.equal(chain.length, 12);
+  assert.deepEqual(chain.slice(0, 3).map((question) => question.difficulty), [1, 1, 1]);
+  assert.deepEqual(chain.slice(3, 6).map((question) => question.difficulty), [2, 2, 2]);
+  assert.deepEqual(chain.slice(6, 9).map((question) => question.difficulty), [3, 3, 3]);
+  assert.deepEqual(chain.slice(9, 12).map((question) => question.difficulty), [4, 4, 4]);
+  assert.deepEqual(chain.map((question) => question.step), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
 });
 
 test("evaluateQuizSelection marks the correct option", () => {
@@ -160,12 +163,12 @@ test("selectGuideQuestions excludes specified IDs", () => {
   const guide = selectGuideQuestions(bank, 4, ["sample-5-1", "sample-5-2"]);
 
   assert.equal(guide.every((q) => q.difficulty === 4), true);
-  assert.equal(guide.length, 2);
+  assert.equal(guide.length, 3);
 });
 
 test("selectGuideQuestions returns all available when count exceeds pool", () => {
   const bank = makeQuestionBank();
   const guide = selectGuideQuestions(bank, 10);
 
-  assert.equal(guide.length, 4);
+  assert.equal(guide.length, 5);
 });
