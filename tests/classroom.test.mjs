@@ -192,3 +192,13 @@ test("start clears all progress and begins from first lesson", () => {
   assert.equal(state.lessonIndex, 0);
   assert.deepEqual(state.completedLessons, []);
 });
+
+test("buildLessonPackage preserves question visual, answerFocus, and interaction metadata", () => {
+  const lesson = lessons.find((item) => item.id === "equation-concept");
+  const pkg = buildLessonPackage(lesson);
+
+  assert.equal(pkg.quizChain[0].visual?.domain, "equation");
+  assert.equal(pkg.quizChain[0].visual?.sceneType, "balance-basic");
+  assert.deepEqual(pkg.quizChain[0].answerFocus, ["left", "right"]);
+  assert.equal(pkg.quizChain[0].interaction?.templateKey, "fill-blank");
+});
