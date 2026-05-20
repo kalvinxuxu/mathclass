@@ -80,6 +80,17 @@ export function buildLessonPackage(lesson) {
     applyInteractionPayloadMigration(interaction, recommendedType, knowledgePointId);
   }
 
+  // Normalize quiz chain to include type and interaction metadata
+  const normalizedQuizChain = quizChain.map((question) => ({
+    ...question,
+    type: question.type || "choice",
+    interaction: question.interaction || null,
+    correctAnswer:
+      question.correctAnswer ??
+      question.interaction?.correctAnswer ??
+      question.answerIndex,
+  }));
+
   return {
     ...lesson,
     narration: [...lesson.narration],
@@ -87,7 +98,7 @@ export function buildLessonPackage(lesson) {
       ...slide,
       order: index + 1,
     })),
-    quizChain,
+    quizChain: normalizedQuizChain,
     quiz: firstQuiz
       ? {
           ...firstQuiz,

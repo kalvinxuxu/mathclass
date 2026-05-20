@@ -16,7 +16,7 @@ import {
   getInteractionTemplateLabel,
   resolveInteractionTemplate,
 } from "./utils/interactionBoard.js";
-import { evaluateQuizSelection, selectGuideQuestions } from "./utils/quiz.js";
+import { evaluateQuizSelection, evaluateFillBlank, evaluateConnection, selectGuideQuestions } from "./utils/quiz.js";
 import { isInteractionSolved, shouldUseInteractiveBoard } from "./utils/exercise.js";
 import { createNarrationPlayer } from "./utils/speech.js";
 import { renderVisualBlock, getActiveVisual } from "./utils/lessonVisual.js";
@@ -1421,6 +1421,23 @@ function renderQuizPhase(lesson, pkg) {
     return renderSummaryPhase(lesson, pkg);
   }
 
+  const visual = getActiveVisual({
+    lesson,
+    quiz: activeQuiz,
+    phase: "quiz",
+    slideIndex: quizStepIndex
+  });
+
+  // Branch UI based on question type
+  if (activeQuiz.type === "fill-blank") {
+    return renderFillBlankQuizPhase(activeQuiz, quizChain, quizStepIndex, visual, difficultyLabels);
+  }
+
+  if (activeQuiz.type === "connection") {
+    return renderConnectionQuizPhase(activeQuiz, quizChain, quizStepIndex, visual, difficultyLabels);
+  }
+
+  // Default: choice type
   // 检查选项是否存在
   const hasOptions = Array.isArray(activeQuiz.options) && activeQuiz.options.length > 0;
 
@@ -1440,13 +1457,6 @@ function renderQuizPhase(lesson, pkg) {
       </div>
     `;
   }
-
-  const visual = getActiveVisual({
-    lesson,
-    quiz: activeQuiz,
-    phase: "quiz",
-    slideIndex: quizStepIndex
-  });
 
   return `
     <div class="phase-container phase-container--quiz">
@@ -1488,6 +1498,145 @@ function renderQuizPhase(lesson, pkg) {
         ${
           !state.lastQuizResult?.correct
             ? `<button class="btn btn--primary" data-action="submit-quiz" ${state.selectedQuizIndex === null ? "disabled" : ""}>确认答案</button>`
+            : state.quizStepIndex < quizChain.length - 1
+              ? `<button class="btn btn--primary" data-action="next-quiz-question">下一题</button>`
+              : `<button class="btn btn--primary" data-action="next-lesson">完成</button>`
+        }
+      </div>
+    </div>
+  `;
+}
+
+function renderFillBlankQuizPhase(activeQuiz, quizChain, quizStepIndex, visual, difficultyLabels) {
+  const userValues = state.blankAnswers || [];
+  const items = activeQuiz.interaction?.items || [];
+
+  return `
+    <div class="phase-container phase-container--quiz">
+      <div class="phase-content">
+        <div class="quiz-header">
+          <span class="quiz-progress">第 ${quizStepIndex + 1} 题 / 共 ${quizChain.length} 题</span>
+          <span class="quiz-difficulty">${difficultyLabels[activeQuiz.difficulty] || ""}</span>
+        </div>
+
+        ${renderVisualBlock(visual)}
+
+        <div class="quiz-question">
+          <p>${activeQuiz.question || activeQuiz.prompt}</p>
+        </div>
+
+        <div class="fill-blank-quiz">
+          ${items.map((item, index) => `
+            <div class="fill-blank-quiz-item">
+              <span class="fill-blank-quiz-item__label">${item}</span>
+              <input
+                type="text"
+                class="fill-blank-quiz-item__input"
+                data-action="fill-blank-quiz-input"
+                data-index="${index}"
+                value="${userValues[index] || ""}"
+                placeholder="请输入答案"
+                ${state.phase === "quizzing" && !state.lastQuizResult?.correct ? "" : "disabled"}
+              />
+            </div>
+          `).join("")}
+        </div>
+
+        ${state.lastQuizResult ? `
+          <div class="quiz-feedback ${state.lastQuizResult.correct ? "quiz-feedback--correct" : "quiz-feedback--wrong"}">
+            ${state.lastQuizResult.correct ? "✓ 回答正确！" : "✗ 回答错误"}
+            ${!state.lastQuizResult.correct && activeQuiz.explanation ? `
+              <p class="quiz-explanation">${activeQuiz.explanation}</p>
+            ` : ""}
+          </div>
+        ` : ""}
+      </div>
+
+      <div class="phase-actions">
+        ${
+          !state.lastQuizResult?.correct
+            ? `<button class="btn btn--primary" data-action="submit-quiz">确认答案</button>`
+            : state.quizStepIndex < quizChain.length - 1
+              ? `<button class="btn btn--primary" data-action="next-quiz-question">下一题</button>`
+              : `<button class="btn btn--primary" data-action="next-lesson">完成</button>`
+        }
+      </div>
+    </div>
+  `;
+}
+
+function renderConnectionQuizPhase(activeQuiz, quizChain, quizStepIndex, visual, difficultyLabels) {
+  const items = activeQuiz.interaction?.items || [];
+  const itemCount = items.length;
+  const currentSource = state.connectionSource;
+  const connections = state.connections || [];
+  const leftItems = items.slice(0, Math.ceil(itemCount / 2));
+  const rightItems = items.slice(Math.ceil(itemCount / 2));
+
+  return `
+    <div class="phase-container phase-container--quiz">
+      <div class="phase-content">
+        <div class="quiz-header">
+          <span class="quiz-progress">第 ${quizStepIndex + 1} 题 / 共 ${quizChain.length} 题</span>
+          <span class="quiz-difficulty">${difficultyLabels[activeQuiz.difficulty] || ""}</span>
+        </div>
+
+        ${renderVisualBlock(visual)}
+
+        <div class="quiz-question">
+          <p>${activeQuiz.question || activeQuiz.prompt}</p>
+        </div>
+
+        <div class="connection-quiz">
+          <p class="connection-quiz-prompt">${activeQuiz.interaction?.prompt || "把相关的项连起来"}</p>
+          <div class="connection-quiz-board">
+            <div class="connection-quiz-column connection-quiz-column--left">
+              ${leftItems.map((item, idx) => `
+                <button
+                  type="button"
+                  class="connection-quiz-item ${currentSource === idx ? "is-selected" : ""}"
+                  data-action="select-connection-source"
+                  data-item-index="${idx}"
+                  ${state.phase === "quizzing" && !state.lastQuizResult?.correct ? "" : "disabled"}
+                >
+                  ${item}
+                </button>
+              `).join("")}
+            </div>
+            <div class="connection-quiz-column connection-quiz-column--right">
+              ${rightItems.map((item, idx) => {
+                const actualIdx = idx + Math.ceil(itemCount / 2);
+                return `
+                  <button
+                    type="button"
+                    class="connection-quiz-item ${currentSource === actualIdx ? "is-selected" : ""}"
+                    data-action="select-connection-source"
+                    data-item-index="${actualIdx}"
+                    ${state.phase === "quizzing" && !state.lastQuizResult?.correct ? "" : "disabled"}
+                  >
+                    ${item}
+                  </button>
+                `;
+              }).join("")}
+            </div>
+          </div>
+          <div class="connection-quiz-hint">${activeQuiz.interaction?.hint || "先点击一个，再点击另一个建立连接"}</div>
+        </div>
+
+        ${state.lastQuizResult ? `
+          <div class="quiz-feedback ${state.lastQuizResult.correct ? "quiz-feedback--correct" : "quiz-feedback--wrong"}">
+            ${state.lastQuizResult.correct ? "✓ 回答正确！" : "✗ 回答错误"}
+            ${!state.lastQuizResult.correct && activeQuiz.explanation ? `
+              <p class="quiz-explanation">${activeQuiz.explanation}</p>
+            ` : ""}
+          </div>
+        ` : ""}
+      </div>
+
+      <div class="phase-actions">
+        ${
+          !state.lastQuizResult?.correct
+            ? `<button class="btn btn--primary" data-action="submit-quiz">确认答案</button>`
             : state.quizStepIndex < quizChain.length - 1
               ? `<button class="btn btn--primary" data-action="next-quiz-question">下一题</button>`
               : `<button class="btn btn--primary" data-action="next-lesson">完成</button>`
@@ -1717,7 +1866,17 @@ function handleClick(event) {
       const quizStepIndex = Math.min(state.quizStepIndex, quizChain.length - 1);
       const activeQuiz = quizChain[quizStepIndex];
       const hasMoreQuizQuestions = quizStepIndex < quizChain.length - 1;
-      const result = evaluateQuizSelection(activeQuiz, state.selectedQuizIndex);
+      let result;
+
+      if (activeQuiz.type === "choice") {
+        result = evaluateQuizSelection(activeQuiz, state.selectedQuizIndex);
+      } else if (activeQuiz.type === "fill-blank") {
+        result = evaluateFillBlank(activeQuiz, state.blankAnswers);
+      } else if (activeQuiz.type === "connection") {
+        result = evaluateConnection(activeQuiz, state.connections);
+      } else {
+        result = evaluateQuizSelection(activeQuiz, state.selectedQuizIndex);
+      }
       voice.cancel();
 
       const nextState = advanceFlow(
@@ -2029,6 +2188,16 @@ function handleClick(event) {
     if (fillBlankInput instanceof HTMLElement && state.phase === "interacting") {
       const inputIndex = Number(fillBlankInput.dataset.index);
       const newValue = fillBlankInput.value;
+      const newBlankAnswers = [...(state.blankAnswers || [])];
+      newBlankAnswers[inputIndex] = newValue;
+      setState({ ...state, blankAnswers: newBlankAnswers });
+      return;
+    }
+
+    const fillBlankQuizInput = target.closest("[data-action='fill-blank-quiz-input']");
+    if (fillBlankQuizInput instanceof HTMLElement && state.phase === "quizzing") {
+      const inputIndex = Number(fillBlankQuizInput.dataset.index);
+      const newValue = fillBlankQuizInput.value;
       const newBlankAnswers = [...(state.blankAnswers || [])];
       newBlankAnswers[inputIndex] = newValue;
       setState({ ...state, blankAnswers: newBlankAnswers });

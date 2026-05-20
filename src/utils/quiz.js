@@ -6,6 +6,8 @@ export const DIFFICULTY_LEVELS = Object.freeze([
   Object.freeze({ stars: 5, label: "综合易错" }),
 ]);
 
+const QUESTION_TYPES = new Set(["choice", "fill-blank", "connection"]);
+
 const REQUIRED_QUESTION_FIELDS = [
   "id",
   "difficulty",
@@ -83,6 +85,18 @@ export function validateQuestionBank(questionBank) {
         question.answerIndex >= (question.options?.length || 0)
       ) {
         errors.push(`${questionLabel} has invalid answerIndex`);
+      }
+
+      if (!QUESTION_TYPES.has(question.type || "choice")) {
+        errors.push(`${questionLabel} has unsupported type`);
+      }
+
+      if ((question.type || "choice") === "fill-blank" && !Array.isArray(question.correctAnswer)) {
+        errors.push(`${questionLabel} fill-blank questions require correctAnswer array`);
+      }
+
+      if ((question.type || "choice") === "connection" && !Array.isArray(question.interaction?.correctAnswer)) {
+        errors.push(`${questionLabel} connection questions require interaction.correctAnswer`);
       }
     });
   }
@@ -163,5 +177,34 @@ export function evaluateQuizSelection(question, selectedIndex) {
     selectedText: question.options[selectedIndex],
     expectedText: question.options[question.answerIndex],
     feedback: correct ? question.explanation : question.retryHint,
+  };
+}
+
+export function evaluateFillBlank(question, blankAnswers) {
+  const correctAnswer = question.correctAnswer || question.interaction?.correctAnswer || [];
+  const trimmedAnswers = (blankAnswers || []).map((a) => String(a).trim());
+  const trimmedCorrect = correctAnswer.map((a) => String(a).trim());
+  const correct = trimmedAnswers.length === trimmedCorrect.length &&
+    trimmedAnswers.every((a, i) => a === trimmedCorrect[i]);
+
+  return {
+    correct,
+    submittedAnswers: blankAnswers,
+    expectedAnswers: correctAnswer,
+    feedback: correct ? question.explanation || "回答正确！" : question.retryHint || "答案不正确，请再试一次。",
+  };
+}
+
+export function evaluateConnection(question, connections) {
+  const correctAnswer = question.interaction?.correctAnswer || [];
+  const sortedConn = (connections || []).map(([a, b]) => [Math.min(a, b), Math.max(a, b)]).sort();
+  const sortedCorrect = correctAnswer.map(([a, b]) => [Math.min(a, b), Math.max(a, b)]).sort();
+  const correct = JSON.stringify(sortedConn) === JSON.stringify(sortedCorrect);
+
+  return {
+    correct,
+    submittedConnections: connections,
+    expectedConnections: correctAnswer,
+    feedback: correct ? question.explanation || "连接正确！" : question.retryHint || "连接不正确，请再试一次。",
   };
 }

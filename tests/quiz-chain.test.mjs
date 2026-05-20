@@ -51,3 +51,39 @@ test("selectQuizChain handles missing difficulty levels gracefully", () => {
   const chain = selectQuizChain(bank, { maxDifficulty: 3, questionsPerLevel: 3 });
   assert.equal(chain.length, 6);
 });
+
+test("selectQuizChain preserves fill-blank and connection metadata", () => {
+  const bank = {
+    1: [
+      {
+        ...buildQuestion(1, 1, "fill-blank"),
+        type: "fill-blank",
+        interaction: { templateKey: "fill-blank", items: ["底", "高"], correctAnswer: ["6", "4"] },
+        correctAnswer: ["6", "4"],
+      },
+      buildQuestion(1, 2),
+      buildQuestion(1, 3),
+    ],
+    2: [buildQuestion(2, 1), buildQuestion(2, 2), buildQuestion(2, 3)],
+    3: [buildQuestion(3, 1), buildQuestion(3, 2), buildQuestion(3, 3)],
+    4: [
+      {
+        ...buildQuestion(4, 1, "connection"),
+        type: "connection",
+        interaction: {
+          templateKey: "connection",
+          leftItems: ["底", "高"],
+          rightItems: ["base", "height"],
+          correctAnswer: [[0, 0], [1, 1]],
+        },
+      },
+      buildQuestion(4, 2),
+      buildQuestion(4, 3),
+    ],
+    5: [buildQuestion(5, 1), buildQuestion(5, 2), buildQuestion(5, 3)],
+  };
+
+  const chain = selectQuizChain(bank, { maxDifficulty: 4, questionsPerLevel: 3 });
+  assert.equal(chain[0].type, "fill-blank");
+  assert.equal(chain[9].type, "connection");
+});
