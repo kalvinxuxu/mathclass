@@ -202,3 +202,12 @@ test("buildLessonPackage preserves question visual, answerFocus, and interaction
   assert.deepEqual(pkg.quizChain[0].answerFocus, ["left", "right"]);
   assert.equal(pkg.quizChain[0].interaction?.templateKey, "fill-blank");
 });
+
+test("migrated lesson exposes a 12-question chain for the default classroom flow", () => {
+  const lesson = lessons.find((item) => item.id === "parallelogram-area");
+  const pkg = buildLessonPackage(lesson);
+
+  assert.equal(pkg.quizChain.length, 12);
+  assert.equal(pkg.quizChain[0].difficulty, 1);
+  assert.equal(pkg.quizChain[11].difficulty, 4);
+});
