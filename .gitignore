@@ -9,3 +9,4 @@ coverage
 
 .git-data/
 .git.backup/
+.worktrees
