@@ -364,6 +364,13 @@ function createServerNarrationPlayer(callbacks, fallbackPlayer) {
   };
 }
 
+function replayFrom(lines, startIndex = 0, lessonId = "") {
+  if (backend === "server") {
+    return play(lines, lessonId, startIndex);
+  }
+  return play(lines, startIndex);
+}
+
 export function createNarrationPlayer(callbacks = {}) {
   const browserFallback = createBrowserNarrationPlayer(callbacks);
 
@@ -403,6 +410,16 @@ export function createNarrationPlayer(callbacks = {}) {
           return browserFallback.replay(lines);
         }
         return serverPlayer.replay(lines, lessonId);
+      },
+      replayFrom(lines, startIndex = 0, lessonId = "") {
+        if (serverPlayer.backend === "browser") {
+          return browserFallback.play(lines, startIndex);
+        }
+        return serverPlayer.play(lines, lessonId, startIndex);
+      },
+      seek(lines, lessonId, index) {
+        this.cancel();
+        return this.replayFrom(lines, index, lessonId);
       },
       destroy() {
         serverPlayer.destroy();

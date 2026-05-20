@@ -11,6 +11,70 @@ function getLessonPackage(lessonId) {
   return buildLessonPackage(lesson);
 }
 
+// getActiveExplanationIndex simulation for testing the sync model
+function getActiveExplanationIndex(currentState) {
+  if (currentState.voiceLineIndex >= 0) {
+    return currentState.voiceLineIndex;
+  }
+  return currentState.slideIndex;
+}
+
+test("getActiveExplanationIndex uses voiceLineIndex when valid", () => {
+  const state = { slideIndex: 0, voiceLineIndex: 2 };
+  assert.equal(getActiveExplanationIndex(state), 2);
+});
+
+test("getActiveExplanationIndex falls back to slideIndex when voiceLineIndex is -1", () => {
+  const state = { slideIndex: 3, voiceLineIndex: -1 };
+  assert.equal(getActiveExplanationIndex(state), 3);
+});
+
+test("getActiveExplanationIndex falls back to slideIndex when voiceLineIndex is null", () => {
+  const state = { slideIndex: 5, voiceLineIndex: null };
+  assert.equal(getActiveExplanationIndex(state), 5);
+});
+
+test("getActiveVisual uses voiceLineIndex-driven slideIndex during speaking phase", () => {
+  const lesson = {
+    id: "test",
+    visual: { type: "fallback", sceneType: "fallback-scene" },
+    slideVisuals: [
+      { type: "geometry", sceneType: "step-1" },
+      { type: "geometry", sceneType: "step-2" },
+      { type: "geometry", sceneType: "step-3" },
+    ],
+  };
+
+  // Simulate state where voice is at index 2 (third step)
+  const simulatedActiveIndex = getActiveExplanationIndex({ slideIndex: 0, voiceLineIndex: 2 });
+  const result = getActiveVisual({ lesson, quiz: null, phase: "speaking", slideIndex: simulatedActiveIndex });
+  assert.equal(result?.sceneType, "step-3");
+});
+
+test("getActiveVisual falls back to slideIndex in speaking phase when voiceLineIndex is -1", () => {
+  const lesson = {
+    id: "test",
+    visual: { type: "fallback", sceneType: "fallback-scene" },
+    slideVisuals: [
+      { type: "geometry", sceneType: "step-1" },
+      { type: "geometry", sceneType: "step-2" },
+    ],
+  };
+
+  const simulatedActiveIndex = getActiveExplanationIndex({ slideIndex: 1, voiceLineIndex: -1 });
+  const result = getActiveVisual({ lesson, quiz: null, phase: "speaking", slideIndex: simulatedActiveIndex });
+  assert.equal(result?.sceneType, "step-2");
+});
+
+test("speaking visuals follow narration index, not slideIndex alone", () => {
+  // This test verifies the core sync invariant: visual index = narration index when speaking
+  const stateWithVoiceAt2 = { slideIndex: 0, voiceLineIndex: 2 };
+  const stateWithVoiceAt0 = { slideIndex: 2, voiceLineIndex: 0 };
+
+  assert.equal(getActiveExplanationIndex(stateWithVoiceAt2), 2, "voice at 2 should give visual index 2");
+  assert.equal(getActiveExplanationIndex(stateWithVoiceAt0), 0, "voice at 0 should give visual index 0 even if slideIndex is 2");
+});
+
 test("getActiveVisual returns quiz visual in quiz phase when quiz.visual is set", () => {
   // Create a mock lesson and quiz with different visuals
   const lesson = { id: "test", visual: { type: "geometry", data: {} } };

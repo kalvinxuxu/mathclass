@@ -121,6 +121,13 @@ function getCurrentLesson() {
   return getLessonByIndex(state.lessonIndex);
 }
 
+function getActiveExplanationIndex(currentState) {
+  if (currentState.voiceLineIndex >= 0) {
+    return currentState.voiceLineIndex;
+  }
+  return currentState.slideIndex;
+}
+
 function getCurrentView() {
   return getLandingViewFromSearch(window.location.search);
 }
@@ -1267,7 +1274,7 @@ function renderAISpeakingPhase(lesson, pkg) {
             lesson,
             quiz: pkg.quiz,
             phase: "speaking",
-            slideIndex: state.slideIndex || 0
+            slideIndex: getActiveExplanationIndex(state) || 0
           });
           return renderVisualBlock(visual);
         })()}
@@ -1310,7 +1317,7 @@ function renderSlidePhase(lesson, pkg) {
     lesson,
     quiz: pkg.quiz,
     phase: "slides",
-    slideIndex: state.slideIndex
+    slideIndex: getActiveExplanationIndex(state)
   });
 
   return `
@@ -1367,7 +1374,7 @@ function renderInteractPhase(lesson, pkg) {
 
   // Migrated lessons with visual.domain skip the generic board in interact phase
   if (!shouldRenderInteractiveBoard(lesson)) {
-    const visual = getActiveVisual({ lesson, quiz: pkg.quiz, phase: "interact", slideIndex: state.slideIndex || 0 });
+    const visual = getActiveVisual({ lesson, quiz: pkg.quiz, phase: "interact", slideIndex: getActiveExplanationIndex(state) || 0 });
     return `
       <div class="phase-container phase-container--interact">
         <div class="phase-content">
@@ -1763,10 +1770,15 @@ function handleClick(event) {
     if (action === "next-slide") {
       const isLastSlide = state.slideIndex >= pkg.slides.length - 1;
       if (!isLastSlide) {
+        const nextIndex = Math.min(state.slideIndex + 1, pkg.slides.length - 1);
         setState({
           ...state,
-          slideIndex: state.slideIndex + 1,
+          slideIndex: nextIndex,
+          voiceLineIndex: nextIndex,
         });
+        if (state.voiceStatus === "speaking" || state.voiceStatus === "paused") {
+          void voice.seek(pkg.narrationTimeline, lesson.id, nextIndex);
+        }
         return;
       }
 
