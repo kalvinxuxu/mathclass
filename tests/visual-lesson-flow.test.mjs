@@ -43,6 +43,32 @@ test("getActiveVisual returns slide-specific visual when slideVisuals array exis
   assert.equal(result?.type, "slide-specific", "Should use slide-specific visual when available");
 });
 
+test("getActiveVisual uses slideVisuals during speaking phase", () => {
+  const lesson = {
+    id: "test",
+    visual: { type: "fallback", sceneType: "fallback-scene" },
+    slideVisuals: [
+      { type: "geometry", sceneType: "step-1" },
+      { type: "geometry", sceneType: "step-2" },
+    ],
+  };
+
+  const result = getActiveVisual({ lesson, quiz: null, phase: "speaking", slideIndex: 1 });
+  assert.equal(result?.sceneType, "step-2");
+});
+
+test("quiz visual still overrides slide visuals in quiz phase", () => {
+  const lesson = {
+    id: "test",
+    visual: { type: "fallback", sceneType: "lesson" },
+    slideVisuals: [{ type: "geometry", sceneType: "slide-1" }],
+  };
+  const quiz = { visual: { type: "equation", sceneType: "quiz-scene" } };
+
+  const result = getActiveVisual({ lesson, quiz, phase: "quiz", slideIndex: 0 });
+  assert.equal(result?.sceneType, "quiz-scene");
+});
+
 test("getActiveVisual returns null when no visual is set", () => {
   const lesson = { id: "test" };
   const quiz = {};

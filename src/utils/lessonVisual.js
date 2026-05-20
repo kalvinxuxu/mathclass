@@ -15,13 +15,13 @@ export function getActiveVisual({ lesson, quiz, phase, slideIndex }) {
     return quiz.visual;
   }
 
-  if (phase === "slides" && Array.isArray(lesson.slideVisuals) && lesson.slideVisuals[slideIndex]) {
-    return lesson.slideVisuals[slideIndex];
-  }
+  const hasSlideVisual =
+    Array.isArray(lesson.slideVisuals) &&
+    Number.isInteger(slideIndex) &&
+    lesson.slideVisuals[slideIndex];
 
-  // "speaking" phase uses lesson.visual directly, not slideVisuals
-  if (phase === "speaking") {
-    return lesson.visual || null;
+  if ((phase === "slides" || phase === "speaking") && hasSlideVisual) {
+    return lesson.slideVisuals[slideIndex];
   }
 
   return lesson.visual || null;

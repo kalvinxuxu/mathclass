@@ -12,19 +12,17 @@ const difficultyLabels = {
 };
 
 function question(prefix, difficulty, index, skillTarget, misconception, data) {
-  const [prompt, options, answerIndex, explanation, retryHint, extras = {}] = data;
   return {
     id: `${prefix}-${difficulty}-${index + 1}`,
     difficulty,
     difficultyLabel: difficultyLabels[difficulty],
     skillTarget,
     misconception,
-    prompt,
-    options,
-    answerIndex,
-    explanation,
-    retryHint,
-    ...extras,
+    prompt: data[0],
+    options: data[1],
+    answerIndex: data[2],
+    explanation: data[3],
+    retryHint: data[4],
   };
 }
 
@@ -1235,7 +1233,7 @@ export const lessonPackages = [
     }),
     questionBank: bank("equation-concept", "判断方程并理解方程概念", "误以为所有等式都是方程", {
       1: [
-        ["下列哪个是方程？", ["x + 5 = 10", "10 + 5 = 15", "x + 5", "10 > 5"], 0, "x+5=10 含有未知数 x，且是等式。", "方程 = 未知数 + 等式。", { visual: { domain: "equation", sceneType: "balance-basic", params: { left: [{ kind: "unknown", label: "x" }, { kind: "value", label: "3" }], right: [{ kind: "value", label: "8" }] } }, answerFocus: ["left", "right"], interaction: { templateKey: "fill-blank" } }],
+        ["下列哪个是方程？", ["x + 5 = 10", "10 + 5 = 15", "x + 5", "10 > 5"], 0, "x+5=10 含有未知数 x，且是等式。", "方程 = 未知数 + 等式。", { visual: { domain: "equation", sceneType: "balance-basic", params: { left: [{ kind: "unknown", label: "x" }, { kind: "value", label: "3" }], right: [{ kind: "value", label: "8" }] } } }],
         ["方程必须满足什么条件？", ["含有未知数且是等式", "只要有等号", "只要有未知数", "必须非常简单"], 0, "两个条件缺一不可。", "必须同时满足两个条件。"],
       ],
       2: [
