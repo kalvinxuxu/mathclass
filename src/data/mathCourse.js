@@ -690,6 +690,17 @@ export const lessonPackages = [
       "先把因数都扩大成整数，算完后再缩小。",
       "积的小数位数等于两个因数的小数位数之和。",
     ],
+    visual: {
+      domain: "process",
+      sceneType: "process-basic",
+      params: {
+        steps: [
+          { label: "末位对齐", description: "列竖式时将末位对齐" },
+          { label: "按整数乘法计算", description: "按照整数乘法规则计算" },
+          { label: "确定小数位数", description: "积的小数位数等于两个因数小数位数之和" }
+        ]
+      }
+    },
     slides: slides([
       ["思考", "计算 1.2 × 0.3，积是几位小数？", "引出小数乘小数的计算"],
       ["转化方法", "1.2 × 0.3，先算 12 × 3 = 36，积缩小 100 倍是 0.36。", "两个因数都扩大成整数来算。"],
@@ -1911,6 +1922,14 @@ export const lessonPackages = [
       "侧面观察看到的是物体的左面或右面。",
       "上面观察看到的是物体的顶面。",
     ],
+    visual: {
+      domain: "geometry",
+      sceneType: "cuboid-three-view",
+      params: {
+        cuboid: { length: 4, width: 3, height: 3 },
+        views: ["front", "side", "top"]
+      }
+    },
     slides: slides([
       ["观察", "桌上放着一个书包，从前面、侧面、上面看，分别看到什么形状？", "引出从不同方向观察"],
       ["正面观察", "从正对着书包的方向看，看到的是书包有拉链的那一面。", "正面是最容易辨认的方向。"],
@@ -1975,6 +1994,14 @@ export const lessonPackages = [
       "侧面图告诉你物体的宽度和高度。",
       "上面图告诉你物体的长度和宽度。",
     ],
+    visual: {
+      domain: "geometry",
+      sceneType: "cuboid-three-view",
+      params: {
+        cuboid: { length: 4, width: 3, height: 2 },
+        views: ["front", "side", "top"]
+      }
+    },
     slides: slides([
       ["思考", "给定正面图、侧面图、上面图，能确定这是什么立体图形吗？", "引出三视图的作用"],
       ["正面图的信息", "正面图显示长度和高度方向的结构。", "长和高决定正面轮廓。"],
@@ -2112,6 +2139,17 @@ export const lessonPackages = [
       "倍数和因数是相互依存的，不能单独存在。",
       "12 ÷ 3 = 4，所以12是3的倍数，3是12的因数。",
     ],
+    visual: {
+      domain: "set",
+      sceneType: "venn-two-groups",
+      params: {
+        sets: [
+          { label: "因数", elements: [1, 2, 3, 4, 6, 12] },
+          { label: "倍数", elements: [12, 24, 36, 48] }
+        ],
+        highlightIntersection: [12]
+      }
+    },
     slides: slides([
       ["思考", "12可以被3整除，12和3是什么关系？", "引出因数和倍数的概念"],
       ["倍数定义", "如果 a ÷ b = c（c是整数），那么 a 是 b 的倍数。", "倍数建立在整除基础上。"],
@@ -2594,6 +2632,13 @@ export const lessonPackages = [
       "长方体的表面积 = 2×(长×宽 + 长×高 + 宽×高)。",
       "正方体的表面积 = 6×棱长×棱长。",
     ],
+    visual: {
+      domain: "geometry",
+      sceneType: "cuboid",
+      params: {
+        length: 5, width: 4, height: 3, showFaces: true, showSurfaceArea: true
+      }
+    },
     slides: slides([
       ["思考", "给礼盒包装纸，需要算的是什么面积？", "引出表面积的概念"],
       ["表面积定义", "长方体或正方体6个面的面积之和。", "展开后计算更方便。"],
@@ -2659,6 +2704,13 @@ export const lessonPackages = [
       "长方体的体积 = 长 × 宽 × 高。",
       "正方体的体积 = 棱长 × 棱长 × 棱长。",
     ],
+    visual: {
+      domain: "geometry",
+      sceneType: "cuboid",
+      params: {
+        length: 4, width: 3, height: 2, showVolume: true
+      }
+    },
     slides: slides([
       ["思考", "一块石头和一块木头，哪个占的空间大？", "引出体积的概念"],
       ["体积定义", "物体所占空间的大小叫做体积。", "比较物体占空间的大小。"],
@@ -3260,6 +3312,17 @@ export const lessonPackages = [
     "图形旋转有三个要素：旋转中心、旋转方向、旋转角度。",
     "旋转时，图形的大小和形状不变，只是位置发生变化。",
     "旋转方向一般分为顺时针和逆时针。",
+  ],
+  visual: {
+    domain: "geometry",
+    sceneType: "rectangle",
+    params: { width: 4, height: 2, rotationAngle: 0, showCenter: true }
+  },
+  slideVisuals: [
+    { domain: "geometry", sceneType: "rectangle", params: { width: 4, height: 2, rotationAngle: 0, showCenter: true, showAxis: true } },
+    { domain: "geometry", sceneType: "rectangle", params: { width: 4, height: 2, rotationAngle: 90, showCenter: true, showAxis: true } },
+    { domain: "geometry", sceneType: "rectangle", params: { width: 4, height: 2, rotationAngle: 180, showCenter: true, showAxis: true } },
+    { domain: "geometry", sceneType: "rectangle", params: { width: 4, height: 2, rotationAngle: 270, showCenter: true, showAxis: true } }
   ],
   slides: slides([
     ["观察", "风扇叶片转动后，形状改变了吗？", "引出旋转概念"],
