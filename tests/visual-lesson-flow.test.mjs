@@ -13,7 +13,7 @@ function getLessonPackage(lessonId) {
 
 // getActiveExplanationIndex simulation for testing the sync model
 function getActiveExplanationIndex(currentState) {
-  if (currentState.voiceLineIndex >= 0) {
+  if (Number.isInteger(currentState.voiceLineIndex) && currentState.voiceLineIndex >= 0) {
     return currentState.voiceLineIndex;
   }
   return currentState.slideIndex;
@@ -217,6 +217,13 @@ test("set concept lesson exposes set visual metadata", () => {
   assert.equal(pkg.visual.sceneType, "venn-two-groups");
 });
 
+test("axial symmetry lesson exposes symmetry visual metadata", () => {
+  const pkg = getLessonPackage("axial-symmetry");
+  assert.equal(pkg.visual.domain, "symmetry");
+  assert.equal(pkg.visual.sceneType, "axial-symmetry");
+  assert.equal(pkg.slideVisuals.length, 5);
+});
+
 test("direction lesson exposes route-aware visual metadata", () => {
   const pkg = getLessonPackage("direction-description");
   assert.equal(pkg.visual.domain, "direction");
@@ -231,4 +238,20 @@ test("migrated lessons do not render generic board labels in interact phase", ()
   assert.doesNotMatch(html, /通用理解板/i);
   assert.doesNotMatch(html, />1</);
   assert.match(html, /data-visual-domain="geometry"/i);
+});
+
+test("getActiveVisual does not fall back to lesson.visual for quiz questions", () => {
+  const lesson = {
+    id: "demo",
+    visual: { domain: "geometry", sceneType: "legacy" },
+    questionBank: {},
+  };
+
+  const quiz = {
+    id: "demo-q1",
+    requiresVisual: true,
+  };
+
+  const visual = getActiveVisual({ lesson, quiz, phase: "quiz", slideIndex: 0 });
+  assert.equal(visual, null);
 });
