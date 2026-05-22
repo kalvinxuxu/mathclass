@@ -84,12 +84,13 @@ test("getActiveVisual returns quiz visual in quiz phase when quiz.visual is set"
   assert.equal(result?.type, "equation", "Should prefer quiz visual in quiz phase");
 });
 
-test("getActiveVisual returns lesson.visual in slides phase", () => {
+test("getActiveVisual returns null in slides phase when no slide visual exists", () => {
   const lesson = { id: "test", visual: { type: "geometry", data: {} } };
   const quiz = { visual: { type: "equation", data: {} } };
 
+  // No slides array and no slideVisuals - should return null, not lesson.visual fallback
   const result = getActiveVisual({ lesson, quiz, phase: "slides", slideIndex: 0 });
-  assert.equal(result?.type, "geometry", "Should use lesson visual in slides phase");
+  assert.equal(result, null, "Should return null when no slide-level visual is present");
 });
 
 test("getActiveVisual returns slide-specific visual when slideVisuals array exists", () => {
@@ -166,21 +167,21 @@ test("renderLessonViewForTest handles missing quiz gracefully", () => {
   assert.ok(typeof result === "string", "Should return a string");
 });
 
-test("renderLessonViewForTest works with lessons that have visuals", () => {
-  // Find a lesson with visual defined
-  const lessonWithVisual = lessons.find(l => l.visual);
-  if (!lessonWithVisual) {
-    // Skip if no lesson with visual - data not yet migrated
+test("renderLessonViewForTest works with lessons that have slide visuals", () => {
+  // Find a lesson with slide visual (slide.visual or slideVisuals)
+  const lessonWithSlides = lessons.find(l => l.slides && l.slides.some(s => s.visual));
+  if (!lessonWithSlides) {
+    // Skip if no lesson with slide-level visual - data not yet migrated
     return;
   }
 
-  const pkg = buildLessonPackage(lessonWithVisual);
-  const html = renderLessonViewForTest(pkg, { phase: "slides", slideIndex: 0 });
+  const pkg = buildLessonPackage(lessonWithSlides);
+  // Get first slide that has a visual
+  const slideIndex = lessonWithSlides.slides.findIndex(s => s.visual);
+  const html = renderLessonViewForTest(pkg, { phase: "slides", slideIndex });
 
   assert.ok(typeof html === "string", "Should return a string");
-  if (pkg.visual) {
-    assert.ok(html.includes("data-visual-domain="), "Should contain visual-domain when visual present");
-  }
+  assert.ok(html.includes("data-visual-domain="), "Should contain visual-domain when slide visual present");
 });
 
 test("parallelogram-area lesson exists in curriculum", () => {
@@ -255,3 +256,18 @@ test("getActiveVisual does not fall back to lesson.visual for quiz questions", (
   const visual = getActiveVisual({ lesson, quiz, phase: "quiz", slideIndex: 0 });
   assert.equal(visual, null);
 });
+
+test("getActiveVisual resolves slide.visual before any legacy lesson field", () => {
+  const lesson = {
+    visual: { domain: "geometry", sceneType: "legacy" },
+    slides: [
+      { id: "s1", prompt: "示例题", visual: { domain: "geometry", sceneType: "triangle-area", params: { base: 6, height: 4 } } },
+    ],
+  };
+
+  const visual = getActiveVisual({ lesson, phase: "slides", slideIndex: 0 });
+  assert.equal(visual.sceneType, "triangle-area");
+});
+
+// Legacy behavior tests removed - lesson.visual fallback has been removed
+// See Task 2: "Replace Lesson-Level Fallback with Strict Question-Level Resolution"

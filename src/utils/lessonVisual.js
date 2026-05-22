@@ -4,6 +4,7 @@
  */
 
 import { renderVisual } from "./visuals.js";
+import { resolveQuestionVisual, resolveSlideVisual } from "./questionVisual.js";
 
 /**
  * Get the active visual for a given lesson phase
@@ -11,20 +12,15 @@ import { renderVisual } from "./visuals.js";
  * @returns {Object|null} visual config or null
  */
 export function getActiveVisual({ lesson, quiz, phase, slideIndex }) {
-  if (phase === "quiz" && quiz?.visual) {
-    return quiz.visual;
+  if (phase === "quiz") {
+    return resolveQuestionVisual(quiz);
   }
 
-  const hasSlideVisual =
-    Array.isArray(lesson.slideVisuals) &&
-    Number.isInteger(slideIndex) &&
-    lesson.slideVisuals[slideIndex];
-
-  if ((phase === "slides" || phase === "speaking") && hasSlideVisual) {
-    return lesson.slideVisuals[slideIndex];
+  if (phase === "slides" || phase === "speaking" || phase === "interact") {
+    return resolveSlideVisual(lesson, slideIndex);
   }
 
-  return lesson.visual || null;
+  return null;
 }
 
 /**
