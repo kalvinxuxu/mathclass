@@ -1246,6 +1246,11 @@ export const lessonPackages = [
       hint: "比谁多用加，比谁少用减。",
       label: "x + 5",
     }),
+    slideVisuals: [
+      { domain: "equation", sceneType: "balance-basic", params: { step: 1, leftExpr: "3 + 5", rightExpr: "8", variable: null } },
+      { domain: "equation", sceneType: "balance-basic", params: { step: 2, leftExpr: "3 + a", rightExpr: "8", variable: "a" } },
+      { domain: "equation", sceneType: "balance-basic", params: { step: 3, leftExpr: "a + 3", rightExpr: "a + 3", variable: "a" } },
+    ],
     questionBank: bank("algebraic-expression", "用字母表示数量关系", "字母取值不确定时乱代", {
       1: [
         ["用字母表示比 x 多 3 的数是？", ["x + 3", "x - 3", "3x", "x/3"], 0, "比 x 多就用加。", "先看是比谁多还是比谁少。"],
@@ -2921,6 +2926,12 @@ export const lessonPackages = [
       hint: "1/3=4/12，1/4=3/12。",
       label: "1/3 + 1/4 = 7/12",
     }),
+    slideVisuals: [
+      { domain: "process", sceneType: "process-basic", params: { step: 1, action: "找最小公倍数", detail: "分母 3 和 4 的最小公倍数是 12" } },
+      { domain: "process", sceneType: "process-basic", params: { step: 2, action: "通分", detail: "1/3 = 4/12，1/4 = 3/12" } },
+      { domain: "process", sceneType: "process-basic", params: { step: 3, action: "分子相加", detail: "4/12 + 3/12 = 7/12" } },
+      { domain: "process", sceneType: "process-basic", params: { step: 4, action: "结果约分", detail: "7/12 已是最简形式" } },
+    ],
     questionBank: bank(
       "different-denominator-add",
       "掌握异分母分数加法的计算方法：先通分再相加。",
