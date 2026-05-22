@@ -8,14 +8,18 @@ import { renderGeometryVisual } from "./visualEngines/geometry.js";
 import { renderEquationVisual } from "./visualEngines/equation.js";
 import { renderSetVisual } from "./visualEngines/set.js";
 import { renderDirectionVisual } from "./visualEngines/direction.js";
+import { renderSymmetryVisual } from "./visualEngines/symmetry.js";
+import { renderLineChartVisual } from "./visualEngines/lineChart.js";
 
 const RENDERERS = {
   geometry: renderGeometryVisual,
   equation: renderEquationVisual,
   set: renderSetVisual,
   direction: renderDirectionVisual,
+  symmetry: renderSymmetryVisual,
   coordinate: (visual) => renderCoordinateGrid(visual.params || visual.data),
   process: (visual) => renderProcessDiagram(visual.params || visual.data),
+  lineChart: renderLineChartVisual,
 };
 
 export { normalizeVisualConfig } from "./visualEngines/base.js";
