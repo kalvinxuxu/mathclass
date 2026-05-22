@@ -12,7 +12,39 @@ const difficultyLabels = {
 };
 
 function question(prefix, difficulty, index, skillTarget, misconception, data) {
-  const type = data[5] || "choice";
+  // Detect if last element is an options object (visual metadata or interaction config)
+  // Extended format: [prompt, options, answerIndex, explanation, retryHint, typeOrVisual?, interaction?]
+  // We check data[data.length-1] and data[data.length-2] for object types (not strings)
+  const last = data[data.length - 1];
+  const secondLast = data[data.length - 2];
+  const hasTrailingObject = typeof last === "object" && last !== null && !Array.isArray(last);
+  const hasSecondLastObject = typeof secondLast === "object" && secondLast !== null && !Array.isArray(secondLast);
+
+  // If data[5] is an object (not a string like "choice"), treat it as visual metadata
+  const type = data[5] !== undefined && typeof data[5] === "string" ? data[5] : "choice";
+
+  // Extract visual metadata from trailing object
+  let visualMeta = {};
+  let interactionConfig = {};
+
+  if (hasTrailingObject) {
+    if (hasSecondLastObject && data[5] !== undefined && typeof data[5] === "string") {
+      // Both interaction and visual meta at end: [..., type, {interaction}, {visual}]
+      interactionConfig = last;
+      visualMeta = secondLast;
+    } else if (hasSecondLastObject) {
+      // [..., retryHint, {visual}, {interaction}]
+      interactionConfig = last;
+      visualMeta = secondLast;
+    } else if (typeof data[5] === "object") {
+      // [..., retryHint, {visual}] with no explicit type
+      visualMeta = data[5];
+    } else {
+      // [..., type, {visual}]
+      visualMeta = last;
+    }
+  }
+
   const base = {
     id: `${prefix}-${difficulty}-${index + 1}`,
     difficulty,
@@ -22,7 +54,19 @@ function question(prefix, difficulty, index, skillTarget, misconception, data) {
     type,
   };
 
+  // If visual metadata present, attach requiresVisual and visualSpec
+  if (visualMeta.requiresVisual || visualMeta.visualSpec || visualMeta.skillType || visualMeta.structureSignature || visualMeta.valueSignature) {
+    base.requiresVisual = visualMeta.requiresVisual ?? false;
+    if (visualMeta.visualSpec) base.visualSpec = visualMeta.visualSpec;
+    if (visualMeta.skillType) base.skillType = visualMeta.skillType;
+    if (visualMeta.structureSignature) base.structureSignature = visualMeta.structureSignature;
+    if (visualMeta.valueSignature) base.valueSignature = visualMeta.valueSignature;
+  }
+
   if (type === "fill-blank") {
+    // With visual meta, data layout: [prompt, answer, explanation, retryHint, {visual}]
+    // Without: [prompt, answer, explanation, retryHint]
+    const visualIdx = hasTrailingObject ? data.length - 1 : -1;
     return {
       ...base,
       prompt: data[0],
@@ -30,12 +74,13 @@ function question(prefix, difficulty, index, skillTarget, misconception, data) {
       answerIndex: 0,
       explanation: data[3] || "",
       retryHint: data[4] || "",
-      interaction: data[6] || {},
-      correctAnswer: data[6]?.correctAnswer || [],
+      interaction: visualIdx > 0 && typeof data[visualIdx] === "object" ? data[visualIdx] : (data[6] || {}),
+      correctAnswer: (data[6] && typeof data[6] === "object" && !hasTrailingObject) ? (data[6].correctAnswer || []) : [],
     };
   }
 
   if (type === "connection") {
+    const visualIdx = hasTrailingObject ? data.length - 1 : -1;
     return {
       ...base,
       prompt: data[0],
@@ -43,18 +88,23 @@ function question(prefix, difficulty, index, skillTarget, misconception, data) {
       answerIndex: 0,
       explanation: data[3] || "",
       retryHint: data[4] || "",
-      interaction: data[6] || {},
+      interaction: visualIdx > 0 && typeof data[visualIdx] === "object" ? data[visualIdx] : (data[6] || {}),
     };
   }
 
   // Default: choice type
+  // With visual meta: [prompt, options, answerIndex, explanation, retryHint, {visual}]
+  // Without:       [prompt, options, answerIndex, explanation, retryHint]
+  const visualIdx = hasTrailingObject ? data.length - 1 : -1;
+  const actualRetryHint = visualIdx > 0 && hasSecondLastObject ? (data[4] || "") : data[4];
+  const actualExplanation = visualIdx > 0 && hasSecondLastObject ? (data[3] || "") : data[3];
   return {
     ...base,
     prompt: data[0],
     options: data[1],
     answerIndex: data[2],
-    explanation: data[3],
-    retryHint: data[4],
+    explanation: actualExplanation,
+    retryHint: actualRetryHint,
   };
 }
 
