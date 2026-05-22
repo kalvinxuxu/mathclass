@@ -65,11 +65,11 @@ export function renderGeometryVisual(visual, options = {}) {
     return `
       <svg viewBox="0 0 300 200" width="300" height="200" aria-label="长方体三视图">
         <rect x="20" y="100" width="80" height="60" fill="#E3F2FD" stroke="#1565C0" stroke-width="2"/>
-        <text x="60" y="135" text-anchor="middle" fill="#1565C0" font-size="12">正视 (${length}×${height})</text>
+        <text x="60" y="135" text-anchor="middle" fill="#1565C0" font-size="12">正视 (${length}x${height})</text>
         <rect x="110" y="100" width="60" height="60" fill="#E8F5E9" stroke="#2E7D32" stroke-width="2"/>
-        <text x="140" y="135" text-anchor="middle" fill="#2E7D32" font-size="12">侧视 (${width}×${height})</text>
+        <text x="140" y="135" text-anchor="middle" fill="#2E7D32" font-size="12">侧视 (${width}x${height})</text>
         <rect x="200" y="100" width="80" height="60" fill="#FFF3E0" stroke="#E65100" stroke-width="2"/>
-        <text x="240" y="135" text-anchor="middle" fill="#E65100" font-size="12">俯视 (${length}×${width})</text>
+        <text x="240" y="135" text-anchor="middle" fill="#E65100" font-size="12">俯视 (${length}x${width})</text>
         <text x="150" y="180" text-anchor="middle" fill="#424242" font-size="11">长:${length} 宽:${width} 高:${height}</text>
       </svg>
     `;
@@ -100,27 +100,27 @@ export function renderGeometryVisual(visual, options = {}) {
         <text x="24" y="24" class="scene-title" fill="#3D2C1E" font-size="16" font-weight="700">长方体展开图</text>
         ${visible(step, "shape") || !step ? `
           <rect x="${fx}" y="${fy}" width="${l}" height="${h}" fill="#E3F2FD" stroke="#1565C0" stroke-width="2"/>
-          <text x="${fx + l/2}" y="${fy + h/2 + 5}" text-anchor="middle" fill="#1565C0" font-size="11">前面 ${length}×${height}</text>
+          <text x="${fx + l/2}" y="${fy + h/2 + 5}" text-anchor="middle" fill="#1565C0" font-size="11">前面 ${length}x${height}</text>
         ` : ""}
         ${visible(step, "front") || (step && visible(step, "shape")) ? `
           <rect x="${fx}" y="${topY}" width="${l}" height="${cell}" fill="#E8F5E9" stroke="#2E7D32" stroke-width="2"/>
-          <text x="${fx + l/2}" y="${topY + cell/2 + 4}" text-anchor="middle" fill="#2E7D32" font-size="10">上面 ${length}×${width}</text>
+          <text x="${fx + l/2}" y="${topY + cell/2 + 4}" text-anchor="middle" fill="#2E7D32" font-size="10">上面 ${length}x${width}</text>
         ` : ""}
         ${visible(step, "left") || (step && visible(step, "shape")) ? `
           <rect x="${leftX}" y="${fy}" width="${w}" height="${h}" fill="#FFF3E0" stroke="#E65100" stroke-width="2"/>
-          <text x="${leftX + w/2}" y="${fy + h/2 + 4}" text-anchor="middle" fill="#E65100" font-size="10">左面 ${width}×${height}</text>
+          <text x="${leftX + w/2}" y="${fy + h/2 + 4}" text-anchor="middle" fill="#E65100" font-size="10">左面 ${width}x${height}</text>
         ` : ""}
         ${visible(step, "right") || (step && visible(step, "shape")) ? `
           <rect x="${rightX}" y="${fy}" width="${w}" height="${h}" fill="#E1F5FE" stroke="#0277BD" stroke-width="2"/>
-          <text x="${rightX + w/2}" y="${fy + h/2 + 4}" text-anchor="middle" fill="#0277BD" font-size="10">右面 ${width}×${height}</text>
+          <text x="${rightX + w/2}" y="${fy + h/2 + 4}" text-anchor="middle" fill="#0277BD" font-size="10">右面 ${width}x${height}</text>
         ` : ""}
         ${visible(step, "back") || (step && visible(step, "shape")) ? `
           <rect x="${rightX + w + 4}" y="${fy}" width="${l}" height="${h}" fill="#F3E5F5" stroke="#6A1B9A" stroke-width="2"/>
-          <text x="${rightX + w + 4 + l/2}" y="${fy + h/2 + 4}" text-anchor="middle" fill="#6A1B9A" font-size="10">后面 ${length}×${height}</text>
+          <text x="${rightX + w + 4 + l/2}" y="${fy + h/2 + 4}" text-anchor="middle" fill="#6A1B9A" font-size="10">后面 ${length}x${height}</text>
         ` : ""}
         ${visible(step, "bottom") || (step && visible(step, "shape")) ? `
           <rect x="${rightX}" y="${bottomY}" width="${l}" height="${cell}" fill="#E8F5E9" stroke="#2E7D32" stroke-width="2"/>
-          <text x="${rightX + l/2}" y="${bottomY + cell/2 + 4}" text-anchor="middle" fill="#2E7D32" font-size="10">下面 ${length}×${width}</text>
+          <text x="${rightX + l/2}" y="${bottomY + cell/2 + 4}" text-anchor="middle" fill="#2E7D32" font-size="10">下面 ${length}x${width}</text>
         ` : ""}
       </svg>
     `;
@@ -174,34 +174,58 @@ export function renderGeometryVisual(visual, options = {}) {
     `;
   }
 
-  if (visual.sceneType !== "parallelogram-area-cut") {
+  if (visual.sceneType === "cube-surface-area") {
+    const { edge = 3 } = visual.params || {};
+    const area = 6 * edge * edge;
+    return `
+      <svg viewBox="0 0 280 240" width="280" height="240" aria-label="正方体表面积图"
+        style="display:block;width:min(100%,280px);height:auto;overflow:visible">
+        <text x="20" y="28" class="scene-title" fill="#3D2C1E" font-size="16" font-weight="700">正方体表面积</text>
+        <polygon points="70,80 190,80 230,120 110,120" fill="#E3F2FD" stroke="#1565C0" stroke-width="2"/>
+        <polygon points="70,80 70,170 150,210 150,120" fill="#BBDEFB" stroke="#1565C0" stroke-width="2"/>
+        <polygon points="190,80 230,120 230,200 190,160" fill="#90CAF9" stroke="#1565C0" stroke-width="2"/>
+        <text x="130" y="100" text-anchor="middle" fill="#1565C0" font-size="13" font-weight="600">${edge}</text>
+        <text x="130" y="175" text-anchor="middle" fill="#1565C0" font-size="13" font-weight="600">${edge}</text>
+        <text x="248" y="155" text-anchor="middle" fill="#1565C0" font-size="13" font-weight="600">${edge}</text>
+        <text x="140" y="225" text-anchor="middle" fill="#2E7D32" font-size="14" font-weight="700">表面积 = 6 x ${edge}^2 = ${area}</text>
+      </svg>
+    `;
+  }
+
+  const sceneTypes = [
+    "triangle-area-cut", "trapezoid-area-cut", "cuboid-three-view",
+    "cuboid-net", "rotation-diagram", "parallelogram-area-cut"
+  ];
+  if (!sceneTypes.includes(visual.sceneType)) {
     return "";
   }
 
-  const { base = 6, height = 4, skew = 2 } = visual.params;
-  const step = visual.steps?.find((item) => item.key === options.stepKey) || null;
+  if (visual.sceneType === "parallelogram-area-cut") {
+    const { base = 6, height = 4, skew = 2 } = visual.params;
+    const step = visual.steps?.find((item) => item.key === options.stepKey) || null;
 
-  return `
-    <svg
-      viewBox="0 0 360 240"
-      width="360"
-      height="240"
-      aria-label="平行四边形面积图"
-      style="display:block;width:min(100%,360px);height:auto;overflow:visible"
-    >
-      <text x="24" y="24" class="scene-title" fill="#3D2C1E" font-size="16" font-weight="700">平行四边形</text>
-      ${visible(step, "shape")
-        ? `<polygon points="80,180 250,180 210,80 40,80" class="shape shape--parallelogram" fill="#AEE7C8" stroke="#2E8B57" stroke-width="3" />`
-        : ""}
-      ${visible(step, "cut-line")
-        ? `<line x1="80" y1="180" x2="80" y2="80" class="cut-line" stroke="#FF8C5A" stroke-width="4" stroke-dasharray="8 6" />`
-        : ""}
-      ${visible(step, "rectangle-result")
-        ? `<rect x="80" y="80" width="170" height="100" class="rectangle-result" fill="#D9ECFF" stroke="#4B8FD9" stroke-width="3" />`
-        : ""}
-      <text x="150" y="205" class="base-label" fill="#3D2C1E" font-size="15" font-weight="600">底 ${base}</text>
-      <text x="56" y="132" class="height-label" fill="#3D2C1E" font-size="15" font-weight="600">高 ${height}</text>
-      <text x="268" y="96" class="skew-label" fill="#6B7280" font-size="13">偏移 ${skew}</text>
-    </svg>
-  `;
+    return `
+      <svg
+        viewBox="0 0 360 240"
+        width="360"
+        height="240"
+        aria-label="平行四边形面积图"
+        style="display:block;width:min(100%,360px);height:auto;overflow:visible"
+      >
+        <text x="24" y="24" class="scene-title" fill="#3D2C1E" font-size="16" font-weight="700">平行四边形</text>
+        ${visible(step, "shape")
+          ? `<polygon points="80,180 250,180 210,80 40,80" class="shape shape--parallelogram" fill="#AEE7C8" stroke="#2E8B57" stroke-width="3" />`
+          : ""}
+        ${visible(step, "cut-line")
+          ? `<line x1="80" y1="180" x2="80" y2="80" class="cut-line" stroke="#FF8C5A" stroke-width="4" stroke-dasharray="8 6" />`
+          : ""}
+        ${visible(step, "rectangle-result")
+          ? `<rect x="80" y="80" width="170" height="100" class="rectangle-result" fill="#D9ECFF" stroke="#4B8FD9" stroke-width="3" />`
+          : ""}
+        <text x="150" y="205" class="base-label" fill="#3D2C1E" font-size="15" font-weight="600">底 ${base}</text>
+        <text x="56" y="132" class="height-label" fill="#3D2C1E" font-size="15" font-weight="600">高 ${height}</text>
+        <text x="268" y="96" class="skew-label" fill="#6B7280" font-size="13">偏移 ${skew}</text>
+      </svg>
+    `;
+  }
 }
