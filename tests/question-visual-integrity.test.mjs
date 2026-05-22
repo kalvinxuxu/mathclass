@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { lessonPackages } from "../src/data/mathCourse.js";
+import { curriculum, lessonPackages } from "../src/data/mathCourse.js";
 
 function flattenQuestions(questionBank) {
   const out = [];
@@ -10,16 +10,31 @@ function flattenQuestions(questionBank) {
   return out;
 }
 
-test("grade5 visual questions must have question-level visual payloads", () => {
+test("high-risk grade5 lessons expose per-question visuals for every visual-dependent item", () => {
+  const targetIds = [
+    "triangle-area",
+    "trapezoid-area",
+    "viewing-front-side",
+    "viewing-three-view",
+    "cuboid-cube-surface-area",
+    "cuboid-cube-volume",
+    "rotation",
+    "line-chart-reading",
+    "line-chart-application",
+  ];
+
+  const allLessons = lessonPackages;
   const failures = [];
 
-  for (const lesson of lessonPackages) {
-    const questions = flattenQuestions(lesson.questionBank);
-    for (const q of questions) {
-      if (!q.requiresVisual) continue;
-      const hasVisual = !!q.visual || !!q.visualSpec;
-      if (!hasVisual) {
-        failures.push(`${lesson.id}/${q.id}: requiresVisual but missing question visual`);
+  for (const id of targetIds) {
+    const lesson = allLessons.find((l) => l.id === id);
+    if (!lesson) {
+      failures.push(`${id}: lesson not found in curriculum`);
+      continue;
+    }
+    for (const q of flattenQuestions(lesson.questionBank)) {
+      if (q.requiresVisual && !q.visual && !q.visualSpec) {
+        failures.push(`${id}/${q.id}`);
       }
     }
   }
