@@ -25,6 +25,10 @@ function hasOwn(object, key) {
   return Object.hasOwn(object, key);
 }
 
+function getQuestionType(question) {
+  return question.type || "choice";
+}
+
 export function validateQuestionBank(questionBank) {
   if (!questionBank || typeof questionBank !== "object") {
     return ["questionBank must be an object"];
@@ -49,12 +53,8 @@ export function validateQuestionBank(questionBank) {
       continue;
     }
 
-    if (level.stars <= 4) {
-      if (questions.length < 3) {
-        errors.push(`difficulty ${level.stars} must contain at least 3 questions for migrated lessons`);
-      }
-    } else if (questions.length < 2 || questions.length > 3) {
-      errors.push(`difficulty ${level.stars} must contain 2-3 questions`);
+    if (questions.length < 2) {
+      errors.push(`difficulty ${level.stars} must contain at least 2 questions`);
     }
 
     questions.forEach((question, index) => {
@@ -75,33 +75,57 @@ export function validateQuestionBank(questionBank) {
         errors.push(`${questionLabel} has mismatched difficulty`);
       }
 
-      if (!Array.isArray(question.options) || question.options.length < 2) {
-        errors.push(`${questionLabel} must have at least 2 options`);
-      }
+      const questionType = getQuestionType(question);
 
-      if (
-        Number.isInteger(question.answerIndex) === false ||
-        question.answerIndex < 0 ||
-        question.answerIndex >= (question.options?.length || 0)
-      ) {
-        errors.push(`${questionLabel} has invalid answerIndex`);
-      }
-
-      if (!QUESTION_TYPES.has(question.type || "choice")) {
+      if (!QUESTION_TYPES.has(questionType)) {
         errors.push(`${questionLabel} has unsupported type`);
       }
 
-      if ((question.type || "choice") === "fill-blank" && !Array.isArray(question.correctAnswer)) {
+      if (questionType === "choice") {
+        if (!Array.isArray(question.options) || question.options.length < 2) {
+          errors.push(`${questionLabel} must have at least 2 options`);
+        }
+
+        if (
+          Number.isInteger(question.answerIndex) === false ||
+          question.answerIndex < 0 ||
+          question.answerIndex >= (question.options?.length || 0)
+        ) {
+          errors.push(`${questionLabel} has invalid answerIndex`);
+        }
+      }
+
+      if (questionType === "fill-blank" && !Array.isArray(question.correctAnswer)) {
         errors.push(`${questionLabel} fill-blank questions require correctAnswer array`);
       }
 
-      if ((question.type || "choice") === "connection" && !Array.isArray(question.interaction?.correctAnswer)) {
+      if (questionType === "connection" && !Array.isArray(question.interaction?.correctAnswer)) {
         errors.push(`${questionLabel} connection questions require interaction.correctAnswer`);
       }
     });
   }
 
   return errors;
+}
+
+function isTooSimilar(prev, next) {
+  if (!prev || !next) return false;
+  if (prev.valueSignature == null || next.valueSignature == null) return false;
+  if (prev.valueSignature !== next.valueSignature) return false;
+  return prev.structureSignature === next.structureSignature ||
+    (prev.skillType === "direct_compute" && next.skillType === "inverse_reasoning") ||
+    (prev.skillType === "inverse_reasoning" && next.skillType === "direct_compute");
+}
+
+function pickQuestions(questions, limit) {
+  const selected = [];
+  for (const candidate of questions) {
+    const prev = selected[selected.length - 1];
+    if (isTooSimilar(prev, candidate)) continue;
+    selected.push(candidate);
+    if (selected.length === limit) break;
+  }
+  return selected;
 }
 
 export function selectQuizChain(questionBank, options = {}) {
@@ -115,7 +139,7 @@ export function selectQuizChain(questionBank, options = {}) {
 
   for (let difficulty = 1; difficulty <= maxDifficulty; difficulty += 1) {
     const questions = questionBank[difficulty] || [];
-    const slice = questions.slice(0, questionsPerLevel);
+    const slice = pickQuestions(questions, questionsPerLevel);
     for (const question of slice) {
       picked.push({
         ...question,
