@@ -10,6 +10,7 @@ import { renderSetVisual } from "./visualEngines/set.js";
 import { renderDirectionVisual } from "./visualEngines/direction.js";
 import { renderSymmetryVisual } from "./visualEngines/symmetry.js";
 import { renderLineChartVisual } from "./visualEngines/lineChart.js";
+import { renderProbabilityVisual } from "./visualEngines/probability.js";
 
 const RENDERERS = {
   geometry: renderGeometryVisual,
@@ -20,6 +21,7 @@ const RENDERERS = {
   coordinate: (visual) => renderCoordinateGrid(visual.params || visual.data),
   process: (visual) => renderProcessDiagram(visual.params || visual.data),
   lineChart: renderLineChartVisual,
+  probability: renderProbabilityVisual,
 };
 
 export { normalizeVisualConfig } from "./visualEngines/base.js";
