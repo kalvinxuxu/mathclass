@@ -11,13 +11,14 @@ import {
   toggleConnection,
   moveSortItem,
   createClassroomState,
+  isInteractionSolved,
 } from "./utils/classroom.js";
 import {
   getInteractionTemplateLabel,
   resolveInteractionTemplate,
 } from "./utils/interactionBoard.js";
 import { evaluateQuizSelection, evaluateFillBlank, evaluateConnection, selectGuideQuestions } from "./utils/quiz.js";
-import { isInteractionSolved, shouldUseInteractiveBoard } from "./utils/exercise.js";
+import { getRecommendedInteractionType } from "./utils/exercise.js";
 import { createNarrationPlayer } from "./utils/speech.js";
 import { renderVisualBlock, getActiveVisual } from "./utils/lessonVisual.js";
 import { getProgress, saveProgress } from "./utils/progress.js";
@@ -122,7 +123,7 @@ function getCurrentLesson() {
 }
 
 function getActiveExplanationIndex(currentState) {
-  if (currentState.voiceLineIndex >= 0) {
+  if (Number.isInteger(currentState.voiceLineIndex) && currentState.voiceLineIndex >= 0) {
     return currentState.voiceLineIndex;
   }
   return currentState.slideIndex;
@@ -1573,12 +1574,18 @@ function renderFillBlankQuizPhase(activeQuiz, quizChain, quizStepIndex, visual, 
 }
 
 function renderConnectionQuizPhase(activeQuiz, quizChain, quizStepIndex, visual, difficultyLabels) {
-  const items = activeQuiz.interaction?.items || [];
-  const itemCount = items.length;
+  const explicitLeftItems = activeQuiz.interaction?.leftItems || [];
+  const explicitRightItems = activeQuiz.interaction?.rightItems || [];
+  const derivedItems = activeQuiz.interaction?.items || [];
+  const leftItems = explicitLeftItems.length > 0
+    ? explicitLeftItems
+    : derivedItems.slice(0, Math.ceil(derivedItems.length / 2));
+  const rightItems = explicitRightItems.length > 0
+    ? explicitRightItems
+    : derivedItems.slice(Math.ceil(derivedItems.length / 2));
+  const itemCount = leftItems.length + rightItems.length;
   const currentSource = state.connectionSource;
   const connections = state.connections || [];
-  const leftItems = items.slice(0, Math.ceil(itemCount / 2));
-  const rightItems = items.slice(Math.ceil(itemCount / 2));
 
   return `
     <div class="phase-container phase-container--quiz">
@@ -1612,7 +1619,7 @@ function renderConnectionQuizPhase(activeQuiz, quizChain, quizStepIndex, visual,
             </div>
             <div class="connection-quiz-column connection-quiz-column--right">
               ${rightItems.map((item, idx) => {
-                const actualIdx = idx + Math.ceil(itemCount / 2);
+                const actualIdx = idx + leftItems.length;
                 return `
                   <button
                     type="button"
@@ -1763,6 +1770,21 @@ function handleClick(event) {
           voiceStatus: "unavailable",
           voiceBackend: "browser",
         });
+      }
+      return;
+    }
+
+    if (action === "prev-slide") {
+      if (state.slideIndex > 0) {
+        const prevIndex = state.slideIndex - 1;
+        setState({
+          ...state,
+          slideIndex: prevIndex,
+          voiceLineIndex: prevIndex,
+        });
+        if (state.voiceStatus === "speaking" || state.voiceStatus === "paused") {
+          void voice.seek(pkg.narrationTimeline, lesson.id, prevIndex);
+        }
       }
       return;
     }
@@ -2156,7 +2178,7 @@ function handleClick(event) {
 
   // Handle new interaction types
     const connectionItem = target.closest("[data-action='select-connection-source']");
-    if (connectionItem instanceof HTMLElement && state.phase === "interacting") {
+    if (connectionItem instanceof HTMLElement && (state.phase === "interacting" || state.phase === "quizzing")) {
       const itemIndex = Number(connectionItem.dataset.itemIndex);
       const currentSource = state.connectionSource;
       if (currentSource === null) {
@@ -2240,8 +2262,13 @@ root.addEventListener("click", handleClick);
 
 root.addEventListener("input", (e) => {
   const target = e.target;
-  if (target instanceof HTMLInputElement && target.dataset.action === "fill-blank-input") {
-    if (state.phase === "interacting") {
+  if (
+    target instanceof HTMLInputElement &&
+    (target.dataset.action === "fill-blank-input" || target.dataset.action === "fill-blank-quiz-input")
+  ) {
+    const isInteractInput = target.dataset.action === "fill-blank-input" && state.phase === "interacting";
+    const isQuizInput = target.dataset.action === "fill-blank-quiz-input" && state.phase === "quizzing";
+    if (isInteractInput || isQuizInput) {
       const inputIndex = Number(target.dataset.index);
       const newValue = target.value;
       const newBlankAnswers = [...(state.blankAnswers || [])];
