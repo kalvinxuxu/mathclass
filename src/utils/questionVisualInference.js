@@ -225,10 +225,10 @@ function buildLineChartVisual(question) {
       ];
 
   return {
-    domain: "chart",
+    domain: "lineChart",
     sceneType: "line-chart-reading",
     params: {
-      data,
+      points: data,
       title: prompt.includes("销售") ? "月销售额(万元)" : prompt.includes("温度") ? "月平均气温(°C)" : "数据变化",
       yLabel: "",
       xLabel: "",
