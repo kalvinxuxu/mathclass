@@ -211,3 +211,46 @@ test("migrated lesson exposes a 12-question chain for the default classroom flow
   assert.equal(pkg.quizChain[0].difficulty, 1);
   assert.equal(pkg.quizChain[11].difficulty, 4);
 });
+
+test("createClassroomState includes a resettable teacher session", () => {
+  const state = createClassroomState();
+
+  assert.deepEqual(state.teacherSession, {
+    sessionId: "",
+    status: "idle",
+    mode: "idle",
+    isInterrupted: false,
+    pendingQuestion: "",
+    messages: [],
+    suggestedPrompts: [],
+    resumeTargetSlide: 0,
+    teacherMood: "idle",
+    error: "",
+  });
+});
+
+test("next-lesson resets teacher session state", () => {
+  const state = {
+    ...createClassroomState(),
+    teacherSession: {
+      sessionId: "session-1",
+      status: "ready",
+      mode: "answering",
+      isInterrupted: true,
+      pendingQuestion: "为什么要通分？",
+      messages: [{ role: "student", text: "为什么要通分？" }],
+      suggestedPrompts: ["再举个例子"],
+      resumeTargetSlide: 2,
+      teacherMood: "thinking",
+      error: "timeout",
+    },
+  };
+
+  const next = advanceFlow(state, { type: "next-lesson", hasNextLesson: true });
+
+  assert.equal(next.teacherSession.sessionId, "");
+  assert.equal(next.teacherSession.status, "idle");
+  assert.equal(next.teacherSession.mode, "idle");
+  assert.equal(next.teacherSession.messages.length, 0);
+  assert.equal(next.teacherSession.teacherMood, "idle");
+});

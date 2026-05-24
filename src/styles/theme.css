@@ -46,6 +46,65 @@
   margin: 0;
 }
 
+/* Curriculum Selector */
+.curriculum-selector {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 10px;
+  margin: 24px 0;
+}
+
+.curriculum-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 12px 8px;
+  border-radius: 10px;
+  border: 2px solid var(--border);
+  background: var(--bg-elevated);
+  font-size: 13px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.curriculum-card__grade {
+  font-weight: 500;
+  color: var(--text);
+  font-size: 14px;
+}
+
+.curriculum-card__volume {
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+
+.curriculum-card--active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.curriculum-card--active .curriculum-card__grade {
+  color: var(--accent);
+}
+
+.curriculum-card--reserved {
+  background: #f5f5f5;
+  border-color: #e0e0e0;
+  cursor: default;
+}
+
+.curriculum-card--reserved .curriculum-card__grade,
+.curriculum-card--reserved .curriculum-card__volume {
+  color: #aaa;
+}
+
+.curriculum-card__lock {
+  font-size: 16px;
+  margin-bottom: 4px;
+}
+
 /* Knowledge Graph */
 .knowledge-graph {
   background: var(--bg-elevated);

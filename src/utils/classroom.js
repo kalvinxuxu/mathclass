@@ -9,6 +9,21 @@ export const VISUAL_TYPES = Object.freeze({
   AREA: "area"
 });
 
+function createTeacherSessionState() {
+  return {
+    sessionId: "",
+    status: "idle",
+    mode: "idle",
+    isInterrupted: false,
+    pendingQuestion: "",
+    messages: [],
+    suggestedPrompts: [],
+    resumeTargetSlide: 0,
+    teacherMood: "idle",
+    error: "",
+  };
+}
+
 export function createClassroomState() {
   return {
     phase: "idle",
@@ -40,6 +55,7 @@ export function createClassroomState() {
     blankAnswers: [],         // for fill-blank template (independent state)
     draggedItem: null,         // for drag-drop template
     placements: {},           // {itemId: zoneIndex} for drag-drop template
+    teacherSession: createTeacherSessionState(),
   };
 }
 
@@ -661,6 +677,7 @@ export function advanceFlow(state, event) {
             correctionStepIndex: 0,
             guideQuestions: [],
             warningJump: false,
+            teacherSession: createTeacherSessionState(),
           }
         : {
             ...state,

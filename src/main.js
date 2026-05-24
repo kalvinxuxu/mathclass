@@ -1,4 +1,5 @@
 import { lessons, getLessonByIndex, getLessonCount, getLessonIndexByPointId, curriculum } from "./data/mathCourse.js";
+import { CURRICULUM_KEYS, isCurriculumAvailable, getCurriculumFull, buildLessonsForCurriculum, getGradeFromKey, getVolumeFromKey } from "./data/curricula.js";
 import {
   advanceFlow,
   buildLessonPackage,
@@ -46,6 +47,33 @@ if (!root) {
 let state = createClassroomState();
 let narrationWarmState = "idle";
 let narrationWarmPromise = null;
+
+// Curriculum state
+let currentCurriculumKey = "grade5-volume2";
+let currentLessons = [];
+let currentCurriculum = null;
+
+async function loadCurriculum(key) {
+  currentCurriculumKey = key;
+  currentCurriculum = await getCurriculumFull(key);
+  currentLessons = await buildLessonsForCurriculum(key);
+  state = { ...state, lessonIndex: 0 };
+  localStorage.setItem("curriculumKey", key);
+}
+
+function initCurriculumFromStorage() {
+  const saved = localStorage.getItem("curriculumKey");
+  currentCurriculumKey = (saved && isCurriculumAvailable(saved)) ? saved : "grade5-volume2";
+}
+
+// Initialize on load
+initCurriculumFromStorage();
+
+// Async bootstrap after DOM is ready
+function bootstrapCurriculum() {
+  loadCurriculum(currentCurriculumKey).then(() => render());
+}
+
 const voice = createNarrationPlayer({
   onLineStart: (line, index) => {
     setState({
@@ -119,7 +147,21 @@ function updateState(updater) {
 }
 
 function getCurrentLesson() {
-  return getLessonByIndex(state.lessonIndex);
+  return currentLessons[state.lessonIndex] || currentLessons[0];
+}
+
+function getLessonByIndexProxy(index) {
+  const safeIndex = Math.min(Math.max(index, 0), currentLessons.length - 1);
+  return currentLessons[safeIndex] || currentLessons[0];
+}
+
+function getLessonCountProxy() {
+  return currentLessons.length;
+}
+
+function getLessonIndexByPointIdProxy(pointId) {
+  const index = currentLessons.findIndex((lesson) => lesson.knowledgePointId === pointId);
+  return index >= 0 ? index : 0;
 }
 
 function getActiveExplanationIndex(currentState) {
@@ -616,20 +658,19 @@ function warmNarrationLibrary() {
 
 function renderHomeScreen() {
   const currentLessonIndex = state.lessonIndex;
-  const graph = getKnowledgeGraph() || { units: [] };
 
-  const unitBlocks = curriculum.units.map((unit) => {
+  const unitBlocks = (currentCurriculum?.units || []).map((unit) => {
     const progress = getUnitProgress(unit.id);
 
     // Calculate completed points count
     const completedPoints = unit.knowledgePoints.filter((point) => {
-      const lessonIndex = getLessonIndexByPointId(point.id);
+      const lessonIndex = getLessonIndexByPointIdProxy(point.id);
       return state.completedLessons.includes(lessonIndex);
     }).length;
     const totalPoints = unit.knowledgePoints.length;
 
     const pointItems = unit.knowledgePoints.map((point) => {
-      const lessonIndex = getLessonIndexByPointId(point.id);
+      const lessonIndex = getLessonIndexByPointIdProxy(point.id);
       const isCompleted = state.completedLessons.includes(lessonIndex);
       const isInProgress = lessonIndex === currentLessonIndex;
       const status = isCompleted ? "completed" : (isInProgress ? "in-progress" : "not-started");
@@ -674,8 +715,9 @@ function renderHomeScreen() {
     <div class="home-screen">
       <header class="home-header">
         <h1 class="home-title">小学数学 AI 课堂</h1>
-        <p class="home-subtitle">五年级上册 · 人教版</p>
+        <p class="home-subtitle">${currentCurriculum ? `${currentCurriculum.grade}年级${currentCurriculum.volume} · ${currentCurriculum.publisher}` : ""}</p>
       </header>
+      ${renderCurriculumSelector()}
       <section class="knowledge-graph">
         <div class="kg-body">
           ${unitBlocks}
@@ -717,6 +759,47 @@ function renderHomeScreen() {
   `;
 }
 
+function renderCurriculumSelector() {
+  const GRID_ORDER = [
+    "grade5-volume1", "grade5-volume2",
+    "grade4-volume1", "grade4-volume2",
+    "grade3-volume1", "grade3-volume2",
+    "grade2-volume1", "grade2-volume2",
+    "grade1-volume1", "grade1-volume2",
+    "grade6-volume1", "grade6-volume2",
+  ];
+
+  const cards = GRID_ORDER.map((key) => {
+    const available = isCurriculumAvailable(key);
+    const grade = getGradeFromKey(key);
+    const volume = getVolumeFromKey(key);
+    const isActive = key === currentCurriculumKey;
+
+    if (available) {
+      return `
+        <button
+          type="button"
+          class="curriculum-card ${isActive ? "curriculum-card--active" : ""}"
+          data-action="select-curriculum"
+          data-curriculum-key="${key}"
+        >
+          <span class="curriculum-card__grade">${grade}年级</span>
+          <span class="curriculum-card__volume">${volume}</span>
+        </button>
+      `;
+    }
+    return `
+      <div class="curriculum-card curriculum-card--reserved" title="即将推出">
+        <span class="curriculum-card__lock">🔒</span>
+        <span class="curriculum-card__grade">${grade}年级</span>
+        <span class="curriculum-card__volume">${volume}</span>
+      </div>
+    `;
+  }).join("");
+
+  return `<div class="curriculum-selector">${cards}</div>`;
+}
+
 function getStatusIcon(status) {
   switch (status) {
     case "completed":
@@ -740,7 +823,7 @@ function renderKnowledgeGraph() {
     unitProgressMap[unit.unitId] = unit;
   });
 
-  const unitBlocks = curriculum.units.map((unit) => {
+  const unitBlocks = (currentCurriculum?.units || []).map((unit) => {
     const storedUnit = unitProgressMap[unit.id] || { knowledgePoints: [] };
     const storedPointsMap = {};
     storedUnit.knowledgePoints.forEach((p) => {
@@ -752,7 +835,7 @@ function renderKnowledgeGraph() {
     const pointItems = unit.knowledgePoints.map((point) => {
       const stored = storedPointsMap[point.id] || {};
       const status = stored.status || "not-started";
-      const lessonIndex = stored.lessonIndex ?? getLessonIndexByPointId(point.id);
+      const lessonIndex = stored.lessonIndex ?? getLessonIndexByPointIdProxy(point.id);
       const isCurrent = lessonIndex === currentLessonIndex;
 
       return `
@@ -1196,7 +1279,29 @@ function render() {
     return;
   }
 
+  // Wait for curriculum to load before rendering classroom view
+  if (state.phase === "idle" && currentLessons.length === 0) {
+    root.innerHTML = `<main class="app-shell classroom-app"><div class="loading">加载中...</div></main>`;
+    return;
+  }
+
   const lesson = getCurrentLesson();
+  if (!lesson) {
+    root.innerHTML = `
+      <main class="app-shell classroom-app" data-phase="idle">
+        <div class="home-screen">
+          <header class="home-header">
+            <h1 class="home-title">小学数学 AI 课堂</h1>
+            <p class="home-subtitle">${currentCurriculum ? `${currentCurriculum.grade}年级${currentCurriculum.volume} · ${currentCurriculum.publisher}` : ""}</p>
+          </header>
+          ${renderCurriculumSelector()}
+          <p style="text-align:center;padding:2rem;color:#757575;">正在加载课程内容...</p>
+        </div>
+      </main>
+    `;
+    return;
+  }
+
   const pkg = buildLessonPackage(lesson);
 
   root.innerHTML = `
@@ -1983,7 +2088,7 @@ function handleClick(event) {
     }
 
     if (action === "next-lesson") {
-      const hasNextLesson = state.lessonIndex < getLessonCount() - 1;
+      const hasNextLesson = state.lessonIndex < getLessonCountProxy() - 1;
       voice.cancel();
       if (!hasNextLesson) {
         saveProgress(state.lessonIndex, lesson.id, state.completedLessons);
@@ -2238,6 +2343,15 @@ function handleClick(event) {
       return;
     }
 
+    const curriculumBtn = target.closest("[data-action='select-curriculum']");
+    if (curriculumBtn instanceof HTMLElement) {
+      const key = curriculumBtn.dataset.curriculumKey;
+      if (key && isCurriculumAvailable(key) && key !== currentCurriculumKey) {
+        loadCurriculum(key).then(() => render());
+      }
+      return;
+    }
+
   const cellTarget = target.closest("[data-cell-index]");
   if (cellTarget instanceof HTMLElement && state.phase === "interacting") {
     const cellIndex = Number(cellTarget.dataset.cellIndex);
@@ -2283,4 +2397,5 @@ window.addEventListener("beforeunload", () => {
 });
 
 render();
+bootstrapCurriculum();
 void warmNarrationLibrary();
