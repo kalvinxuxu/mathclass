@@ -55,6 +55,35 @@ test("landing hero CTA labels stay aligned with the approved spec", () => {
   assert.equal(content.hero.secondaryCtaLabel, "了解当前进展");
 });
 
+test("teacher session renders ask form and resume button around answers", async () => {
+  const { renderAppForTest } = await import("../src/main.js");
+  const html = renderAppForTest({
+    phase: "explaining",
+    teacherSession: {
+      sessionId: "teacher-1",
+      status: "ready",
+      mode: "resume-ready",
+      isInterrupted: true,
+      pendingQuestion: "为什么必须平均分？",
+      messages: [
+        { role: "teacher", text: "先看这一页的关键。" },
+        { role: "student", text: "为什么必须平均分？" },
+        { role: "teacher", text: "因为只有平均分，每一份才一样大。" },
+      ],
+      suggestedPrompts: ["再举个生活例子"],
+      resumeTargetSlide: 0,
+      teacherMood: "happy-feedback",
+      error: "",
+      resumeBridgeText: "我们回到这一页。",
+    },
+  });
+
+  assert.match(html, /继续主线讲解/);
+  assert.match(html, /我们回到这一页/);
+  assert.match(html, /teacher-session__bridge/);
+  assert.match(html, /因为只有平均分，每一份才一样大/);
+});
+
 test("teacher panel renders interrupt actions when teacher session is interrupted", async () => {
   const { renderAppForTest } = await import("../src/main.js");
   const html = renderAppForTest({

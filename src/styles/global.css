@@ -1777,3 +1777,48 @@ input {
   gap: 0.75rem;
   margin-top: 0.75rem;
 }
+
+.teacher-session__question-form {
+  display: grid;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+
+.teacher-session__question-form textarea {
+  width: 100%;
+  min-height: 80px;
+  padding: 0.75rem;
+  border: 1px solid #e0e0e0;
+  border-radius: 8px;
+  font-size: 14px;
+  font-family: inherit;
+  resize: vertical;
+}
+
+.teacher-bubble {
+  padding: 0.75rem 1rem;
+  border-radius: 12px;
+  font-size: 14px;
+  line-height: 1.5;
+  margin-bottom: 0.5rem;
+  max-width: 85%;
+}
+
+.teacher-bubble--teacher {
+  align-self: start;
+  background: #fff7e8;
+  color: #424242;
+}
+
+.teacher-bubble--student {
+  align-self: end;
+  background: #e8f6ff;
+  color: #424242;
+}
+
+.teacher-session__bridge {
+  font-size: 13px;
+  color: #757575;
+  font-style: italic;
+  margin-top: 0.5rem;
+}

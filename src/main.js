@@ -1978,6 +1978,17 @@ function handleClick(event) {
       return;
     }
 
+    if (action === "resume-lesson-flow") {
+      voice.resume();
+      setTeacherSession({
+        mode: "narrating",
+        isInterrupted: false,
+        teacherMood: "speaking",
+        resumeBridgeText: "",
+      });
+      return;
+    }
+
     if (action === "replay-voice") {
       if (!voice.supported) {
         setState({
@@ -2496,6 +2507,24 @@ function setTeacherSession(patch) {
   });
 }
 
+function renderTeacherMessages(session) {
+  return session.messages.map((message) => `
+    <div class="teacher-bubble teacher-bubble--${message.role}">
+      ${message.text}
+    </div>
+  `).join("");
+}
+
+function renderTeacherQuestionForm(session) {
+  if (session.mode !== "asking") return "";
+  return `
+    <form class="teacher-session__question-form" data-action="submit-teacher-question">
+      <textarea name="teacherQuestion" placeholder="把你的问题告诉老师">${session.pendingQuestion || ""}</textarea>
+      <button class="primary-button" type="submit">发送问题</button>
+    </form>
+  `;
+}
+
 function renderTeacherAvatar(session) {
   const mood = session.teacherMood || "idle";
   return `
@@ -2512,19 +2541,30 @@ function renderTeacherAvatar(session) {
 
 function renderTeacherSessionBlock(session) {
   const lastMessage = session.messages[session.messages.length - 1];
+  const isResumeReady = session.mode === "resume-ready";
+
   return `
     <section class="teacher-session teacher-session--${session.mode}">
       ${renderTeacherAvatar(session)}
       <div class="teacher-session__body">
-        ${lastMessage ? `<p class="teacher-session__message">${lastMessage.text}</p>` : ""}
-        ${session.isInterrupted ? `
+        ${session.mode === "asking" ? renderTeacherMessages(session) : ""}
+        ${lastMessage && session.mode !== "asking" ? `<p class="teacher-session__message">${lastMessage.text}</p>` : ""}
+        ${session.isInterrupted && !isResumeReady ? `
           <div class="teacher-session__actions">
             <button class="secondary-button" type="button" data-action="resume-teacher">继续听</button>
             <button class="primary-button" type="button" data-action="show-teacher-question">我要提问</button>
           </div>
-        ` : `
+        ` : ""}
+        ${isResumeReady ? `
+          <div class="teacher-session__actions">
+            <button class="primary-button" type="button" data-action="resume-lesson-flow">继续主线讲解</button>
+          </div>
+          ${session.resumeBridgeText ? `<p class="teacher-session__bridge">${session.resumeBridgeText}</p>` : ""}
+        ` : ""}
+        ${session.mode === "asking" ? renderTeacherQuestionForm(session) : ""}
+        ${session.mode !== "asking" && !isResumeReady && !session.isInterrupted ? `
           <button class="secondary-button" type="button" data-action="interrupt-teacher">打断</button>
-        `}
+        ` : ""}
       </div>
     </section>
   `;
