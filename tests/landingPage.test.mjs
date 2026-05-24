@@ -54,3 +54,26 @@ test("landing hero CTA labels stay aligned with the approved spec", () => {
   assert.equal(content.hero.primaryCtaLabel, "查看产品演示");
   assert.equal(content.hero.secondaryCtaLabel, "了解当前进展");
 });
+
+test("teacher panel renders interrupt actions when teacher session is interrupted", async () => {
+  const { renderAppForTest } = await import("../src/main.js");
+  const html = renderAppForTest({
+    phase: "explaining",
+    teacherSession: {
+      sessionId: "teacher-1",
+      status: "ready",
+      mode: "interrupted",
+      isInterrupted: true,
+      pendingQuestion: "",
+      messages: [{ role: "teacher", text: "先看这一页的关键。" }],
+      suggestedPrompts: ["换个例子讲讲"],
+      resumeTargetSlide: 0,
+      teacherMood: "listening",
+      error: "",
+    },
+  });
+
+  assert.match(html, /继续听/);
+  assert.match(html, /我要提问/);
+  assert.match(html, /teacher-avatar/);
+});

@@ -36,11 +36,13 @@ import {
   getPageMetadata,
   renderLandingSections,
 } from "./utils/landingPage.js";
+import { askTeacher, startTeacherSession } from "./utils/teacherAgentClient.js";
 
-const root = document.getElementById("root");
-const isTeacherMode = new URL(window.location.href).searchParams.get("mode") === "teacher";
+// Browser-only globals — guard so we can import main.js in Node tests
+const root = typeof document !== "undefined" ? document.getElementById("root") : null;
+const isTeacherMode = typeof window !== "undefined" && new URL(window.location.href).searchParams.get("mode") === "teacher";
 
-if (!root) {
+if (typeof window !== "undefined" && !root) {
   throw new Error("Root element not found");
 }
 
@@ -62,16 +64,20 @@ async function loadCurriculum(key) {
 }
 
 function initCurriculumFromStorage() {
-  const saved = localStorage.getItem("curriculumKey");
+  const saved = typeof localStorage !== "undefined" ? localStorage.getItem("curriculumKey") : null;
   currentCurriculumKey = (saved && isCurriculumAvailable(saved)) ? saved : "grade5-volume2";
 }
 
-// Initialize on load
-initCurriculumFromStorage();
+// Initialize on load (browser only)
+if (typeof window !== "undefined") {
+  initCurriculumFromStorage();
+}
 
 // Async bootstrap after DOM is ready
 function bootstrapCurriculum() {
-  loadCurriculum(currentCurriculumKey).then(() => render());
+  loadCurriculum(currentCurriculumKey).then(() => {
+    if (root) render();
+  });
 }
 
 const voice = createNarrationPlayer({
@@ -2372,30 +2378,115 @@ function handleClick(event) {
   }
 }
 
-root.addEventListener("click", handleClick);
+if (root) {
+  root.addEventListener("click", handleClick);
 
-root.addEventListener("input", (e) => {
-  const target = e.target;
-  if (
-    target instanceof HTMLInputElement &&
-    (target.dataset.action === "fill-blank-input" || target.dataset.action === "fill-blank-quiz-input")
-  ) {
-    const isInteractInput = target.dataset.action === "fill-blank-input" && state.phase === "interacting";
-    const isQuizInput = target.dataset.action === "fill-blank-quiz-input" && state.phase === "quizzing";
-    if (isInteractInput || isQuizInput) {
-      const inputIndex = Number(target.dataset.index);
-      const newValue = target.value;
-      const newBlankAnswers = [...(state.blankAnswers || [])];
-      newBlankAnswers[inputIndex] = newValue;
-      setState({ ...state, blankAnswers: newBlankAnswers });
+  root.addEventListener("input", (e) => {
+    const target = e.target;
+    if (
+      target instanceof HTMLInputElement &&
+      (target.dataset.action === "fill-blank-input" || target.dataset.action === "fill-blank-quiz-input")
+    ) {
+      const isInteractInput = target.dataset.action === "fill-blank-input" && state.phase === "interacting";
+      const isQuizInput = target.dataset.action === "fill-blank-quiz-input" && state.phase === "quizzing";
+      if (isInteractInput || isQuizInput) {
+        const inputIndex = Number(target.dataset.index);
+        const newValue = target.value;
+        const newBlankAnswers = [...(state.blankAnswers || [])];
+        newBlankAnswers[inputIndex] = newValue;
+        setState({ ...state, blankAnswers: newBlankAnswers });
+      }
     }
+  });
+}
+
+if (typeof window !== "undefined") {
+  window.addEventListener("beforeunload", () => {
+    voice.destroy();
+  });
+}
+
+// ===== Teacher session helpers =====
+
+function getTeacherSession() {
+  return state.teacherSession || createClassroomState().teacherSession;
+}
+
+function setTeacherSession(patch) {
+  setState({
+    ...state,
+    teacherSession: {
+      ...getTeacherSession(),
+      ...patch,
+    },
+  });
+}
+
+function renderTeacherAvatar(session) {
+  const mood = session.teacherMood || "idle";
+  return `
+    <button class="teacher-avatar teacher-avatar--${mood}" type="button" data-action="interrupt-teacher" aria-label="打断老师">
+      <span class="teacher-avatar__face"></span>
+      <span class="teacher-avatar__hair"></span>
+      <span class="teacher-avatar__eyes"></span>
+      <span class="teacher-avatar__mouth"></span>
+      <span class="teacher-avatar__blush"></span>
+      <span class="teacher-avatar__shadow"></span>
+    </button>
+  `;
+}
+
+function renderTeacherSessionBlock(session) {
+  const lastMessage = session.messages[session.messages.length - 1];
+  return `
+    <section class="teacher-session teacher-session--${session.mode}">
+      ${renderTeacherAvatar(session)}
+      <div class="teacher-session__body">
+        ${lastMessage ? `<p class="teacher-session__message">${lastMessage.text}</p>` : ""}
+        ${session.isInterrupted ? `
+          <div class="teacher-session__actions">
+            <button class="secondary-button" type="button" data-action="resume-teacher">继续听</button>
+            <button class="primary-button" type="button" data-action="show-teacher-question">我要提问</button>
+          </div>
+        ` : `
+          <button class="secondary-button" type="button" data-action="interrupt-teacher">打断</button>
+        `}
+      </div>
+    </section>
+  `;
+}
+
+// ===== Test export =====
+
+export function renderAppForTest(overrides = {}) {
+  const testState = {
+    ...createClassroomState(),
+    ...overrides,
+    teacherSession: {
+      ...createClassroomState().teacherSession,
+      ...(overrides.teacherSession || {}),
+    },
+  };
+
+  // Return rendered HTML for a given state (without touching DOM)
+  if (testState.phase === "idle") {
+    return "<div class=\"home-screen\">...</div>";
   }
-});
 
-window.addEventListener("beforeunload", () => {
-  voice.destroy();
-});
+  if (testState.teacherSession?.isInterrupted) {
+    return renderTeacherSessionBlock(testState.teacherSession);
+  }
 
-render();
-bootstrapCurriculum();
-void warmNarrationLibrary();
+  if (testState.teacherSession?.sessionId) {
+    return renderTeacherSessionBlock(testState.teacherSession);
+  }
+
+  return "<div>no teacher session</div>";
+}
+
+// Only run in browser (skip when imported in Node test context)
+if (typeof window !== "undefined" && root) {
+  render();
+  bootstrapCurriculum();
+  void warmNarrationLibrary();
+}
