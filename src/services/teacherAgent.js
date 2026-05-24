@@ -8,7 +8,7 @@ function buildOpeningNarration(input) {
 }
 
 function buildAnswer(input) {
-  const { question, lessonContext } = input;
+  const { question = "", lessonContext } = input;
   return {
     answer: `你问得很好。围绕"${lessonContext.lessonTitle}"，我们先抓住关键：${question.includes("为什么") ? "因为只有平均分，分出来的每一份才一样大，分数才有确定意义。" : "这和当前知识点的核心定义有关。"}`,
     followUp: "你想让我再举一个生活里的例子吗？",
@@ -46,9 +46,11 @@ export function createTeacherAgentService() {
       if (!session) {
         throw new Error(`Teacher session not found: ${input.sessionId}`);
       }
-      session.messages.push({ role: "student", text: input.question });
-      const result = buildAnswer(input);
-      session.messages.push({ role: "teacher", text: result.answer });
+      // Use passed messages as base, append new student question and teacher answer
+      const allMessages = [...(input.messages || []), { role: "student", text: input.question }];
+      const result = buildAnswer({ ...input, question: input.question });
+      allMessages.push({ role: "teacher", text: result.answer });
+      session.messages = allMessages;
       session.resumeAnchor = input.resumeAnchor || session.resumeAnchor;
       return result;
     },
