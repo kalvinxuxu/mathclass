@@ -37,7 +37,7 @@ import {
   getPageMetadata,
   renderLandingSections,
 } from "./utils/landingPage.js";
-import { askTeacher, startTeacherSession } from "./utils/teacherAgentClient.js";
+import { startTeacherSession } from "./utils/teacherAgentClient.js";
 
 // Browser-only globals — guard so we can import main.js in Node tests
 const root = typeof document !== "undefined" ? document.getElementById("root") : null;
@@ -2451,6 +2451,15 @@ function beginTeacherSession(lesson, pkg) {
 
   void startTeacherSession(buildTeacherSessionStartPayload(lesson, pkg, state))
     .then((result) => {
+      if (!result) {
+        setTeacherSession({
+          status: "error",
+          mode: "idle",
+          teacherMood: "idle",
+          error: "No response from server",
+        });
+        return;
+      }
       setTeacherSession({
         sessionId: result.sessionId,
         status: "ready",

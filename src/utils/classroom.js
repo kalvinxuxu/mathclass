@@ -735,6 +735,8 @@ export function initTeacherSessionForTest({ lesson, pkg, slideIndex }) {
     lessonIndex: 0,
     learnMode: "full",
   };
+  // Actually call buildTeacherSessionStartPayload to build the payload
+  buildTeacherSessionStartPayload(lesson, pkg, fakeState);
   return {
     status: "loading",
     mode: "narrating",
