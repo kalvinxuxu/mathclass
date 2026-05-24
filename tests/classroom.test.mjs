@@ -254,3 +254,18 @@ test("next-lesson resets teacher session state", () => {
   assert.equal(next.teacherSession.messages.length, 0);
   assert.equal(next.teacherSession.teacherMood, "idle");
 });
+
+test("open-explanation initializes teacher session loading state", async () => {
+  const { buildTeacherSessionStartPayload, initTeacherSessionForTest } = await import("../src/utils/classroom.js");
+  const lesson = lessons.find((item) => item.id === "fraction-meaning");
+  const pkg = buildLessonPackage(lesson);
+  const result = initTeacherSessionForTest({
+    lesson,
+    pkg,
+    slideIndex: 0,
+  });
+
+  assert.equal(result.status, "loading");
+  assert.equal(result.mode, "narrating");
+  assert.equal(result.teacherMood, "speaking");
+});

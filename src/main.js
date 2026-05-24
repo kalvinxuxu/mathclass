@@ -13,6 +13,7 @@ import {
   moveSortItem,
   createClassroomState,
   isInteractionSolved,
+  buildTeacherSessionStartPayload,
 } from "./utils/classroom.js";
 import {
   getInteractionTemplateLabel,
@@ -1883,6 +1884,7 @@ function handleClick(event) {
           voiceBackend: "browser",
         });
       }
+      beginTeacherSession(lesson, pkg);
       return;
     }
 
@@ -1944,6 +1946,35 @@ function handleClick(event) {
 
     if (action === "resume-voice") {
       voice.resume();
+      return;
+    }
+
+    if (action === "interrupt-teacher") {
+      voice.pause();
+      setTeacherSession({
+        mode: "interrupted",
+        isInterrupted: true,
+        teacherMood: "listening",
+      });
+      return;
+    }
+
+    if (action === "resume-teacher") {
+      voice.resume();
+      setTeacherSession({
+        mode: "narrating",
+        isInterrupted: false,
+        teacherMood: "speaking",
+      });
+      return;
+    }
+
+    if (action === "show-teacher-question") {
+      setTeacherSession({
+        mode: "asking",
+        isInterrupted: true,
+        teacherMood: "listening",
+      });
       return;
     }
 
@@ -2408,6 +2439,39 @@ if (typeof window !== "undefined") {
 }
 
 // ===== Teacher session helpers =====
+
+function beginTeacherSession(lesson, pkg) {
+  setTeacherSession({
+    status: "loading",
+    mode: "narrating",
+    isInterrupted: false,
+    teacherMood: "speaking",
+    error: "",
+  });
+
+  void startTeacherSession(buildTeacherSessionStartPayload(lesson, pkg, state))
+    .then((result) => {
+      setTeacherSession({
+        sessionId: result.sessionId,
+        status: "ready",
+        mode: "narrating",
+        isInterrupted: false,
+        messages: [{ role: "teacher", text: result.openingNarration }],
+        suggestedPrompts: result.suggestedPrompts || [],
+        resumeTargetSlide: result.resumeAnchor?.slideIndex || state.slideIndex,
+        teacherMood: result.avatarState || "speaking",
+        error: "",
+      });
+    })
+    .catch((error) => {
+      setTeacherSession({
+        status: "error",
+        mode: "idle",
+        teacherMood: "idle",
+        error: error.message,
+      });
+    });
+}
 
 function getTeacherSession() {
   return state.teacherSession || createClassroomState().teacherSession;

@@ -705,3 +705,41 @@ export function advanceFlow(state, event) {
       return state;
   }
 }
+
+export function buildTeacherSessionStartPayload(lesson, pkg, currentState) {
+  const slide = pkg.slides[currentState.slideIndex] || pkg.slides[0];
+  return {
+    lessonId: lesson.id,
+    knowledgePointId: lesson.knowledgePointId,
+    lessonTitle: lesson.title,
+    lessonFocus: lesson.focus,
+    currentSlide: {
+      title: slide.title,
+      body: slide.body,
+      note: slide.note,
+    },
+    slides: pkg.slides.map((item) => ({ title: item.title, body: item.body, note: item.note })),
+    currentQuestion: pkg.quiz ? { prompt: pkg.quiz.prompt, skillTarget: pkg.quiz.skillTarget } : null,
+    studentProgress: {
+      completedLessons: currentState.completedLessons,
+      lessonIndex: currentState.lessonIndex,
+    },
+    learnMode: currentState.learnMode,
+  };
+}
+
+export function initTeacherSessionForTest({ lesson, pkg, slideIndex }) {
+  const fakeState = {
+    slideIndex,
+    completedLessons: [],
+    lessonIndex: 0,
+    learnMode: "full",
+  };
+  return {
+    status: "loading",
+    mode: "narrating",
+    isInterrupted: false,
+    teacherMood: "speaking",
+    error: "",
+  };
+}
