@@ -37,7 +37,7 @@ import {
   getPageMetadata,
   renderLandingSections,
 } from "./utils/landingPage.js";
-import { startTeacherSession } from "./utils/teacherAgentClient.js";
+import { askTeacher, startTeacherSession } from "./utils/teacherAgentClient.js";
 
 // Browser-only globals — guard so we can import main.js in Node tests
 const root = typeof document !== "undefined" ? document.getElementById("root") : null;
@@ -1978,6 +1978,15 @@ function handleClick(event) {
       return;
     }
 
+    if (action === "submit-teacher-question") {
+      const textarea = document.querySelector('[name="teacherQuestion"]');
+      if (textarea && textarea.value.trim()) {
+        const question = textarea.value.trim();
+        submitTeacherQuestion(question, lesson, pkg);
+      }
+      return;
+    }
+
     if (action === "resume-lesson-flow") {
       voice.resume();
       setTeacherSession({
@@ -2491,6 +2500,47 @@ function beginTeacherSession(lesson, pkg) {
         error: error.message,
       });
     });
+}
+
+async function submitTeacherQuestion(question, lesson, pkg) {
+  const session = getTeacherSession();
+  setTeacherSession({
+    status: "loading",
+    mode: "answering",
+    teacherMood: "thinking",
+    error: "",
+    messages: [...session.messages, { role: "student", text: question }],
+  });
+
+  try {
+    const result = await askTeacher({
+      sessionId: session.sessionId,
+      lessonContext: buildTeacherSessionStartPayload(lesson, pkg, state),
+      question,
+      messages: session.messages,
+      resumeAnchor: { slideIndex: state.slideIndex },
+    });
+
+    setTeacherSession({
+      status: "ready",
+      mode: "resume-ready",
+      isInterrupted: true,
+      pendingQuestion: "",
+      teacherMood: result.avatarState || "happy-feedback",
+      messages: [
+        ...getTeacherSession().messages,
+        { role: "teacher", text: result.answer },
+      ],
+      resumeBridgeText: result.resumeBridgeText,
+    });
+  } catch (error) {
+    setTeacherSession({
+      status: "error",
+      mode: "asking",
+      teacherMood: "idle",
+      error: error.message,
+    });
+  }
 }
 
 function getTeacherSession() {
