@@ -1313,6 +1313,7 @@ function render() {
   root.innerHTML = `
     <main class="app-shell classroom-app" data-mode="${isTeacherMode ? "teacher" : "student"}">
       ${renderPhaseProgressDots()}
+      ${state.teacherSession.status !== "idle" ? renderTeacherSessionBlock(state.teacherSession) : ""}
       ${renderCurrentPhase(lesson, pkg)}
     </main>
   `;
