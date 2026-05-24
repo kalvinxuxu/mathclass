@@ -6,6 +6,9 @@ import {
   warmAllLessonTtsPackages,
   getTtsLibraryManifest,
 } from "./src/services/tts.js";
+import { createTeacherAgentService } from "./src/services/teacherAgent.js";
+
+const teacherAgent = createTeacherAgentService();
 
 const port = Number(process.env.PORT || 3000);
 const root = process.cwd();
@@ -36,6 +39,21 @@ function resolvePath(urlPath) {
   const safePath = normalize(decodeURIComponent(urlPath)).replace(/^([/\\])+/, "");
   const candidate = join(root, safePath);
   return candidate.endsWith("/") ? join(candidate, "index.html") : candidate;
+}
+
+const MAX_BODY_SIZE = 1024 * 1024; // 1MB
+
+async function readJson(req) {
+  const chunks = [];
+  let size = 0;
+  for await (const chunk of req) {
+    size += chunk.length;
+    if (size > MAX_BODY_SIZE) {
+      throw new Error("Request body too large");
+    }
+    chunks.push(chunk);
+  }
+  return chunks.length ? JSON.parse(Buffer.concat(chunks).toString("utf8")) : {};
 }
 
 const server = http.createServer(async (req, res) => {
@@ -91,6 +109,53 @@ const server = http.createServer(async (req, res) => {
       return;
     }
   }
+
+
+if (requestUrl.pathname === "/api/teacher/session" && req.method === "POST") {
+  try {
+    const payload = await readJson(req);
+    const { lessonId, knowledgePointId } = payload || {};
+    if (!lessonId || !knowledgePointId) {
+      res.statusCode = 400;
+      res.setHeader("Content-Type", "application/json; charset=utf-8");
+      res.end(JSON.stringify({ error: "Missing required fields: lessonId, knowledgePointId" }));
+      return;
+    }
+    const result = teacherAgent.startSession(payload);
+    res.statusCode = 200;
+    res.setHeader("Content-Type", "application/json; charset=utf-8");
+    res.end(JSON.stringify(result));
+    return;
+  } catch (error) {
+    res.statusCode = 500;
+    res.setHeader("Content-Type", "application/json; charset=utf-8");
+    res.end(JSON.stringify({ error: error?.message || "Failed to start teacher session" }));
+    return;
+  }
+}
+
+if (requestUrl.pathname === "/api/teacher/ask" && req.method === "POST") {
+  try {
+    const payload = await readJson(req);
+    const { sessionId, question } = payload || {};
+    if (!sessionId || !question) {
+      res.statusCode = 400;
+      res.setHeader("Content-Type", "application/json; charset=utf-8");
+      res.end(JSON.stringify({ error: "Missing required fields: sessionId, question" }));
+      return;
+    }
+    const result = teacherAgent.askQuestion(payload);
+    res.statusCode = 200;
+    res.setHeader("Content-Type", "application/json; charset=utf-8");
+    res.end(JSON.stringify(result));
+    return;
+  } catch (error) {
+    res.statusCode = error?.message?.includes("not found") ? 404 : 500;
+    res.setHeader("Content-Type", "application/json; charset=utf-8");
+    res.end(JSON.stringify({ error: error?.message || "Failed to answer teacher question" }));
+    return;
+  }
+}
 
   const pathname = requestUrl.pathname === "/" ? "/index.html" : requestUrl.pathname;
   const filePath = resolvePath(pathname);
