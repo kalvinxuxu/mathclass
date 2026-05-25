@@ -1708,51 +1708,322 @@ input {
 
 .teacher-avatar {
   position: relative;
-  width: 120px;
-  aspect-ratio: 1;
+  width: 140px;
+  height: 160px;
   border: 0;
   background: transparent;
-  transform-style: preserve-3d;
-  animation: teacher-breathe 3s ease-in-out infinite;
+  cursor: pointer;
+  flex-shrink: 0;
 }
 
+/* 头像主体：圆润脸型 + 头发 + 五官 + 腮红 + 高光 + 阴影 */
+.teacher-avatar__head {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* 底部阴影 */
+.teacher-avatar__shadow {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 80px;
+  height: 12px;
+  background: radial-gradient(ellipse at center, rgba(0,0,0,0.12) 0%, transparent 70%);
+  border-radius: 50%;
+}
+
+/* 头发层 */
+.teacher-avatar__hair {
+  position: absolute;
+  top: 2px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 90px;
+  height: 60px;
+  background: radial-gradient(ellipse at 50% 80%, #5c3a1e 0%, #3d2414 60%, #2a1a0d 100%);
+  border-radius: 50% 50% 45% 45%;
+  z-index: 3;
+}
+/* 额前碎发 */
+.teacher-avatar__hair::before {
+  content: "";
+  position: absolute;
+  top: 28px;
+  left: 8px;
+  width: 20px;
+  height: 12px;
+  background: #5c3a1e;
+  border-radius: 50% 50% 60% 40%;
+  transform: rotate(-15deg);
+}
+
+/* 脸型层 */
 .teacher-avatar__face {
   position: absolute;
-  inset: 18px 20px 12px;
+  top: 28px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 82px;
+  height: 78px;
+  background: radial-gradient(ellipse at 38% 32%, #fff8ef 0%, #ffe4cc 40%, #ffdbb8 70%, #f4b593 100%);
   border-radius: 50% 50% 46% 46%;
-  background: radial-gradient(circle at 35% 30%, #fff8ef 0%, #ffd9bf 72%, #f4b593 100%);
+  z-index: 2;
+  box-shadow:
+    inset -4px -4px 8px rgba(180, 120, 80, 0.15),
+    inset 2px 2px 6px rgba(255, 255, 255, 0.4);
 }
 
-.teacher-avatar--speaking .teacher-avatar__mouth {
-  animation: teacher-mouth 0.45s ease-in-out infinite;
-}
-
-.teacher-avatar--listening {
-  transform: translateY(-2px) rotateX(8deg);
-}
-
-.teacher-avatar--thinking::after {
-  content: "✦";
+/* 眼睛层 */
+.teacher-avatar__eyes {
   position: absolute;
-  top: 0;
-  right: 6px;
-  animation: teacher-think 1.4s linear infinite;
+  top: 52px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 60px;
+  height: 16px;
+  display: flex;
+  justify-content: space-between;
+  z-index: 4;
 }
 
-@keyframes teacher-breathe {
-  0%, 100% { transform: scaleY(1); }
-  50% { transform: scaleY(1.02); }
+.teacher-avatar__eye {
+  width: 12px;
+  height: 12px;
+  background: radial-gradient(circle at 35% 30%, #3d2414 0%, #1a0d05 70%);
+  border-radius: 50%;
+  position: relative;
+}
+/* 眼球高光 */
+.teacher-avatar__eye::before {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 3px;
+  width: 4px;
+  height: 4px;
+  background: rgba(255,255,255,0.7);
+  border-radius: 50%;
 }
 
+/* 嘴巴层 */
+.teacher-avatar__mouth {
+  position: absolute;
+  top: 78px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 16px;
+  height: 4px;
+  background: #c97878;
+  border-radius: 2px;
+  z-index: 4;
+  transition: height 0.08s ease;
+}
+
+/* 腮红层 */
+.teacher-avatar__blush {
+  position: absolute;
+  top: 65px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 70px;
+  height: 20px;
+  display: flex;
+  justify-content: space-between;
+  z-index: 3;
+  pointer-events: none;
+}
+
+.teacher-avatar__blush-left,
+.teacher-avatar__blush-right {
+  width: 14px;
+  height: 10px;
+  background: radial-gradient(ellipse at center, rgba(255, 150, 150, 0.35) 0%, transparent 70%);
+  border-radius: 50%;
+}
+
+/* 头顶高光 */
+.teacher-avatar__highlight {
+  position: absolute;
+  top: 18px;
+  left: calc(50% - 20px);
+  width: 40px;
+  height: 20px;
+  background: radial-gradient(ellipse at 30% 20%, rgba(255,255,255,0.5) 0%, transparent 60%);
+  border-radius: 50%;
+  z-index: 5;
+  pointer-events: none;
+}
+
+/* === 动画状态 === */
+
+/* idle: 轻微呼吸 + 偶尔眨眼 */
+.teacher-avatar--idle {
+  animation: teacher-idle 3s ease-in-out infinite;
+}
+.teacher-avatar--idle .teacher-avatar__eye {
+  animation: teacher-blink 4s ease-in-out infinite;
+}
+
+/* speaking: 嘴巴开合 + 轻点头 + 声波条 */
+.teacher-avatar--speaking {
+  animation: teacher-nod 2s ease-in-out infinite;
+}
+.teacher-avatar--speaking .teacher-avatar__mouth {
+  animation: teacher-mouth 0.5s ease-in-out infinite;
+}
+.teacher-avatar--speaking .teacher-avatar__eye {
+  animation: teacher-look-at 3s ease-in-out infinite;
+}
+
+/* listening: 轻前倾，目光聚焦 */
+.teacher-avatar--listening {
+  animation: teacher-listen 2.5s ease-in-out infinite;
+  transform: translateY(-2px) rotateX(5deg);
+}
+.teacher-avatar--listening .teacher-avatar__eye {
+  animation: teacher-focus 2s ease-in-out infinite;
+}
+
+/* thinking: 短暂停顿 + 星点小提示 */
+.teacher-avatar--thinking {
+  animation: teacher-think-bounce 1.8s ease-in-out infinite;
+}
+.teacher-avatar--thinking .teacher-avatar__mouth {
+  animation: teacher-pause 2s ease-in-out infinite;
+}
+
+/* happy-feedback: 微笑 + 脸颊提亮 + 轻轻晃 */
+.teacher-avatar--happy-feedback {
+  animation: teacher-happy 1.5s ease-in-out infinite;
+}
+.teacher-avatar--happy-feedback .teacher-avatar__face {
+  background: radial-gradient(ellipse at 38% 32%, #fff8ef 0%, #ffe4cc 30%, #ffc8a8 60%, #f4b593 100%);
+}
+.teacher-avatar--happy-feedback .teacher-avatar__blush-left,
+.teacher-avatar--happy-feedback .teacher-avatar__blush-right {
+  background: radial-gradient(ellipse at center, rgba(255, 120, 120, 0.5) 0%, transparent 70%);
+}
+.teacher-avatar--happy-feedback .teacher-avatar__mouth {
+  animation: teacher-smile 1.5s ease-in-out infinite;
+}
+
+/* 呼吸动画（idle 状态） */
+@keyframes teacher-idle {
+  0%, 100% { transform: scaleY(1) scaleX(1); }
+  50% { transform: scaleY(1.015) scaleX(1.005); }
+}
+
+/* 眨眼动画 */
+@keyframes teacher-blink {
+  0%, 90%, 100% { transform: scaleY(1); }
+  95% { transform: scaleY(0.1); }
+}
+
+/* 嘴巴开合 */
 @keyframes teacher-mouth {
   0%, 100% { height: 4px; border-radius: 2px; }
-  50% { height: 8px; border-radius: 4px; }
+  25% { height: 8px; border-radius: 4px; }
+  50% { height: 5px; border-radius: 2px; }
+  75% { height: 9px; border-radius: 4px; }
 }
 
-@keyframes teacher-think {
-  0% { opacity: 0; transform: translateY(4px); }
-  50% { opacity: 1; transform: translateY(0); }
-  100% { opacity: 0; transform: translateY(-4px); }
+/* 轻点头 */
+@keyframes teacher-nod {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  30% { transform: translateY(-2px) rotate(-1deg); }
+  60% { transform: translateY(1px) rotate(0.5deg); }
+}
+
+/* 目光聚焦（speaking 时眼睛轻微移动） */
+@keyframes teacher-look-at {
+  0%, 100% { transform: translateX(0); }
+  30% { transform: translateX(1px); }
+  60% { transform: translateX(-1px); }
+}
+
+/* listening 前倾 */
+@keyframes teacher-listen {
+  0%, 100% { transform: translateY(-2px) rotateX(5deg); }
+  50% { transform: translateY(-4px) rotateX(7deg); }
+}
+
+/* 目光聚焦（listening 时眼睛注视） */
+@keyframes teacher-focus {
+  0%, 100% { transform: scaleY(1); }
+  50% { transform: scaleY(0.95); }
+}
+
+/* thinking 弹跳 */
+@keyframes teacher-think-bounce {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  25% { transform: translateY(-3px) rotate(-2deg); }
+  75% { transform: translateY(-2px) rotate(2deg); }
+}
+
+/* 嘴巴暂停（thinking 时微微张开） */
+@keyframes teacher-pause {
+  0%, 100% { height: 4px; width: 16px; }
+  50% { height: 6px; width: 14px; }
+}
+
+/* 微笑动画 */
+@keyframes teacher-smile {
+  0%, 100% { height: 4px; width: 16px; border-radius: 2px; }
+  50% { height: 6px; width: 20px; border-radius: 3px; }
+}
+
+/* happy 晃动 */
+@keyframes teacher-happy {
+  0%, 100% { transform: rotate(0deg); }
+  25% { transform: rotate(-2deg) scale(1.02); }
+  75% { transform: rotate(2deg) scale(1.02); }
+}
+
+/* 声波条（speaking 时显示） */
+.teacher-avatar--speaking::after {
+  content: "";
+  position: absolute;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 30px;
+  height: 8px;
+  background: repeating-linear-gradient(
+    90deg,
+    rgba(100, 180, 255, 0.6) 0px,
+    rgba(100, 180, 255, 0.6) 3px,
+    transparent 3px,
+    transparent 6px
+  );
+  border-radius: 2px;
+  animation: teacher-wave 0.8s ease-in-out infinite;
+  opacity: 0.7;
+}
+
+@keyframes teacher-wave {
+  0%, 100% { opacity: 0.5; transform: translateX(-50%) scaleX(1); }
+  50% { opacity: 0.9; transform: translateX(-50%) scaleX(1.1); }
+}
+
+/* thinking 星点 */
+.teacher-avatar--thinking::before {
+  content: "✦";
+  position: absolute;
+  top: 8px;
+  right: 12px;
+  font-size: 14px;
+  color: #ffd700;
+  animation: teacher-think-star 1.4s linear infinite;
+  z-index: 10;
+}
+
+@keyframes teacher-think-star {
+  0% { opacity: 0; transform: translateY(4px) rotate(0deg); }
+  50% { opacity: 1; transform: translateY(0) rotate(180deg); }
+  100% { opacity: 0; transform: translateY(-4px) rotate(360deg); }
 }
 
 .teacher-session {
@@ -1760,6 +2031,10 @@ input {
   align-items: center;
   gap: 1rem;
   padding: 1rem;
+  margin-bottom: 0.5rem;
+  background: #fafafa;
+  border-radius: 12px;
+  border: 1px solid #e8e8e8;
 }
 
 .teacher-session__body {

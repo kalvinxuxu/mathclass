@@ -139,6 +139,24 @@ const voice = createNarrationPlayer({
 });
 
 function setState(nextState) {
+  applyState(nextState);
+}
+
+function updateState(updater) {
+  applyState(updater(state));
+}
+
+export function shouldAutoBeginTeacherSession(prevState, nextState) {
+  const nextTeacherSession = nextState.teacherSession || createClassroomState().teacherSession;
+  return (
+    prevState.phase !== "introducing" &&
+    nextState.phase === "introducing" &&
+    nextTeacherSession.status === "idle"
+  );
+}
+
+function applyState(nextState) {
+  const prevState = state;
   const willEnterSummarizing = state.phase !== "summarizing" && nextState.phase === "summarizing";
   state = nextState;
   if (willEnterSummarizing) {
@@ -146,11 +164,14 @@ function setState(nextState) {
     saveProgress(state.lessonIndex, lesson.id, nextState.completedLessons);
   }
   render();
-}
 
-function updateState(updater) {
-  state = updater(state);
-  render();
+  if (shouldAutoBeginTeacherSession(prevState, nextState) && currentLessons.length > 0) {
+    const lesson = getCurrentLesson();
+    if (lesson) {
+      const pkg = buildLessonPackage(lesson);
+      beginTeacherSession(lesson, pkg);
+    }
+  }
 }
 
 function getCurrentLesson() {
@@ -1314,7 +1335,6 @@ function render() {
   root.innerHTML = `
     <main class="app-shell classroom-app" data-mode="${isTeacherMode ? "teacher" : "student"}">
       ${renderPhaseProgressDots()}
-      ${state.teacherSession.status !== "idle" ? renderTeacherSessionBlock(state.teacherSession) : ""}
       ${renderCurrentPhase(lesson, pkg)}
     </main>
   `;
@@ -1442,6 +1462,8 @@ function renderSlidePhase(lesson, pkg) {
           <span class="slide-type">${typeLabels[currentSlide.type] || ""}</span>
         </div>
 
+        ${renderTeacherSessionInline()}
+
         ${renderVisualBlock(visual)}
 
         <h2 class="slide-title">${currentSlide.title}</h2>
@@ -1472,6 +1494,10 @@ function renderSlidePhase(lesson, pkg) {
       </div>
     </div>
   `;
+}
+
+function renderTeacherSessionInline() {
+  return state.teacherSession.status !== "idle" ? renderTeacherSessionBlock(state.teacherSession) : "";
 }
 
 function shouldRenderInteractiveBoard(lesson) {
@@ -1884,7 +1910,6 @@ function handleClick(event) {
           voiceBackend: "browser",
         });
       }
-      beginTeacherSession(lesson, pkg);
       return;
     }
 
@@ -2491,6 +2516,7 @@ function beginTeacherSession(lesson, pkg) {
         teacherMood: result.avatarState || "speaking",
         error: "",
       });
+      void playTeacherSpeech(result.openingNarration);
     })
     .catch((error) => {
       setTeacherSession({
@@ -2533,6 +2559,7 @@ async function submitTeacherQuestion(question, lesson, pkg) {
       ],
       resumeBridgeText: result.resumeBridgeText,
     });
+    void playTeacherSpeech(result.answer);
   } catch (error) {
     setTeacherSession({
       status: "error",
@@ -2575,16 +2602,69 @@ function renderTeacherQuestionForm(session) {
   `;
 }
 
+function canSpeakTeacherTextInBrowser() {
+  return (
+    typeof window !== "undefined" &&
+    "speechSynthesis" in window &&
+    typeof globalThis.SpeechSynthesisUtterance === "function"
+  );
+}
+
+export async function playTeacherSpeech(text) {
+  if (!text || typeof fetch !== "function") {
+    return false;
+  }
+
+  try {
+    const response = await fetch("/api/tts/speak", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text }),
+    });
+    const data = await response.json().catch(() => ({}));
+    if (response.ok && data.audioUrl && typeof globalThis.Audio === "function") {
+      const audio = new Audio(data.audioUrl);
+      await audio.play();
+      return true;
+    }
+  } catch {
+    // Fall through to browser speech.
+  }
+
+  if (!canSpeakTeacherTextInBrowser()) {
+    return false;
+  }
+
+  try {
+    window.speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang = "zh-CN";
+    window.speechSynthesis.speak(utterance);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 function renderTeacherAvatar(session) {
   const mood = session.teacherMood || "idle";
   return `
     <button class="teacher-avatar teacher-avatar--${mood}" type="button" data-action="interrupt-teacher" aria-label="打断老师">
-      <span class="teacher-avatar__face"></span>
-      <span class="teacher-avatar__hair"></span>
-      <span class="teacher-avatar__eyes"></span>
-      <span class="teacher-avatar__mouth"></span>
-      <span class="teacher-avatar__blush"></span>
-      <span class="teacher-avatar__shadow"></span>
+      <div class="teacher-avatar__head">
+        <span class="teacher-avatar__shadow"></span>
+        <span class="teacher-avatar__hair"></span>
+        <span class="teacher-avatar__face"></span>
+        <span class="teacher-avatar__highlight"></span>
+        <span class="teacher-avatar__eyes">
+          <span class="teacher-avatar__eye"></span>
+          <span class="teacher-avatar__eye"></span>
+        </span>
+        <span class="teacher-avatar__mouth"></span>
+        <span class="teacher-avatar__blush">
+          <span class="teacher-avatar__blush-left"></span>
+          <span class="teacher-avatar__blush-right"></span>
+        </span>
+      </div>
     </button>
   `;
 }
@@ -2636,16 +2716,15 @@ export function renderAppForTest(overrides = {}) {
   if (testState.phase === "idle") {
     return "<div class=\"home-screen\">...</div>";
   }
-
-  if (testState.teacherSession?.isInterrupted) {
-    return renderTeacherSessionBlock(testState.teacherSession);
+  const previousState = state;
+  state = testState;
+  try {
+    const lesson = lessons[0];
+    const pkg = buildLessonPackage(lesson);
+    return renderCurrentPhase(lesson, pkg);
+  } finally {
+    state = previousState;
   }
-
-  if (testState.teacherSession?.sessionId) {
-    return renderTeacherSessionBlock(testState.teacherSession);
-  }
-
-  return "<div>no teacher session</div>";
 }
 
 // Only run in browser (skip when imported in Node test context)
