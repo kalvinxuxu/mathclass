@@ -2863,19 +2863,34 @@ export async function runActionForTest(action) {
       },
     };
 
-    const started = await startTeacherLessonPrep({
-      lessonId: lesson.id,
-      knowledgePointId: lesson.knowledgePointId,
-      lessonTitle: lesson.title,
-      slides: pkg.slides,
-    });
+    try {
+      const started = await startTeacherLessonPrep({
+        lessonId: lesson.id,
+        knowledgePointId: lesson.knowledgePointId,
+        lessonTitle: lesson.title,
+        slides: pkg.slides,
+      });
 
-    state = {
-      ...state,
-      teacherPrep: { ...state.teacherPrep, jobId: started.jobId },
-    };
+      if (!started?.jobId) {
+        state = {
+          ...state,
+          teacherPrep: { ...state.teacherPrep, status: "error", error: "Failed to start prep: no jobId returned" },
+        };
+        return;
+      }
 
-    await pollTeacherPrepUntilReady(started.jobId);
+      state = {
+        ...state,
+        teacherPrep: { ...state.teacherPrep, jobId: started.jobId },
+      };
+
+      await pollTeacherPrepUntilReady(started.jobId);
+    } catch (err) {
+      state = {
+        ...state,
+        teacherPrep: { ...state.teacherPrep, status: "error", error: err.message },
+      };
+    }
     return;
   }
 
@@ -2887,6 +2902,10 @@ export function getStateForTest() {
 }
 
 async function pollTeacherPrepUntilReady(jobId) {
+  const startTime = Date.now();
+  const POLL_TIMEOUT_MS = 30000; // 30 second timeout
+  const POLL_INTERVAL_MS = 300;
+
   while (true) {
     const status = await getTeacherLessonPrepStatus(jobId);
     // Directly update state without render (avoids DOM dependency in tests)
@@ -2911,7 +2930,16 @@ async function pollTeacherPrepUntilReady(jobId) {
     if (status.status === "error") {
       return;
     }
-    await new Promise((resolve) => setTimeout(resolve, 300));
+
+    if (Date.now() - startTime > POLL_TIMEOUT_MS) {
+      state = {
+        ...state,
+        teacherPrep: { ...state.teacherPrep, status: "error", error: "Prep timed out after 30s" },
+      };
+      return;
+    }
+
+    await new Promise((resolve) => setTimeout(resolve, POLL_INTERVAL_MS));
   }
 }
 
