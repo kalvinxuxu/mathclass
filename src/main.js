@@ -37,7 +37,7 @@ import {
   getPageMetadata,
   renderLandingSections,
 } from "./utils/landingPage.js";
-import { askTeacher, startTeacherSession } from "./utils/teacherAgentClient.js";
+import { askTeacher, startTeacherSession, updateTeacherSlide } from "./utils/teacherAgentClient.js";
 
 // Browser-only globals — guard so we can import main.js in Node tests
 const root = typeof document !== "undefined" ? document.getElementById("root") : null;
@@ -52,7 +52,7 @@ let narrationWarmState = "idle";
 let narrationWarmPromise = null;
 
 // Curriculum state
-let currentCurriculumKey = "grade5-volume2";
+let currentCurriculumKey = "grade5-volume1";
 let currentLessons = [];
 let currentCurriculum = null;
 
@@ -66,7 +66,7 @@ async function loadCurriculum(key) {
 
 function initCurriculumFromStorage() {
   const saved = typeof localStorage !== "undefined" ? localStorage.getItem("curriculumKey") : null;
-  currentCurriculumKey = (saved && isCurriculumAvailable(saved)) ? saved : "grade5-volume2";
+  currentCurriculumKey = (saved && isCurriculumAvailable(saved)) ? saved : "grade5-volume1";
 }
 
 // Initialize on load (browser only)
@@ -656,6 +656,20 @@ function getWarmStateLabel(status) {
     error: "预生成失败",
   };
   return labels[status] || "未预生成";
+}
+
+function renderTeacherPrepPanel(teacherPrep) {
+  if (teacherPrep.status !== "preparing" && teacherPrep.status !== "error") return "";
+  return `
+    <section class="teacher-prep-panel">
+      <p class="teacher-prep-panel__title">正在为老师准备前五页讲解... ${teacherPrep.percent}%</p>
+      <div class="teacher-prep-panel__bar">
+        <div class="teacher-prep-panel__fill" style="width: ${teacherPrep.percent}%"></div>
+      </div>
+      <p class="teacher-prep-panel__phase">${teacherPrep.phaseLabel}</p>
+      ${teacherPrep.error ? `<p class="teacher-prep-panel__error">${teacherPrep.error}</p>` : ""}
+    </section>
+  `;
 }
 
 function warmNarrationLibrary() {
@@ -1454,6 +1468,8 @@ function renderSlidePhase(lesson, pkg) {
     slideIndex: getActiveExplanationIndex(state)
   });
 
+  const teacherPrepPanel = renderTeacherPrepPanel(state.teacherPrep);
+
   return `
     <div class="phase-container phase-container--slides">
       <div class="phase-content">
@@ -1462,7 +1478,7 @@ function renderSlidePhase(lesson, pkg) {
           <span class="slide-type">${typeLabels[currentSlide.type] || ""}</span>
         </div>
 
-        ${renderTeacherSessionInline()}
+        ${teacherPrepPanel || renderTeacherSessionInline()}
 
         ${renderVisualBlock(visual)}
 
@@ -1626,7 +1642,7 @@ function renderQuizPhase(lesson, pkg) {
               data-action="select-quiz-option"
               data-option-index="${index}"
             >
-              ${option}
+              <span class="quiz-option__label">${option}</span>
             </div>
           `).join("")}
         </div>
@@ -1852,7 +1868,7 @@ function renderCompletedPhase(lesson, pkg) {
   `;
 }
 
-function handleClick(event) {
+async function handleClick(event) {
   const target = event.target;
   if (!(target instanceof HTMLElement)) {
     return;
@@ -1924,6 +1940,24 @@ function handleClick(event) {
         if (state.voiceStatus === "speaking" || state.voiceStatus === "paused") {
           void voice.seek(pkg.narrationTimeline, lesson.id, prevIndex);
         }
+        // Sync current slide to teacher agent and get new narration
+        if (state.teacherSession?.sessionId) {
+          const slide = pkg.slides[prevIndex];
+          const result = await updateTeacherSlide({
+            sessionId: state.teacherSession.sessionId,
+            slideIndex: prevIndex,
+            slideTitle: slide.title,
+            slideBody: slide.body,
+            slideNote: slide.note,
+          });
+          if (result?.narration) {
+            const session = getTeacherSession();
+            setTeacherSession({
+              messages: [...session.messages, { role: "teacher", text: result.narration }],
+            });
+            void playTeacherSpeech(result.narration);
+          }
+        }
       }
       return;
     }
@@ -1939,6 +1973,24 @@ function handleClick(event) {
         });
         if (state.voiceStatus === "speaking" || state.voiceStatus === "paused") {
           void voice.seek(pkg.narrationTimeline, lesson.id, nextIndex);
+        }
+        // Sync current slide to teacher agent and get new narration
+        if (state.teacherSession?.sessionId) {
+          const slide = pkg.slides[nextIndex];
+          const result = await updateTeacherSlide({
+            sessionId: state.teacherSession.sessionId,
+            slideIndex: nextIndex,
+            slideTitle: slide.title,
+            slideBody: slide.body,
+            slideNote: slide.note,
+          });
+          if (result?.narration) {
+            const session = getTeacherSession();
+            setTeacherSession({
+              messages: [...session.messages, { role: "teacher", text: result.narration }],
+            });
+            void playTeacherSpeech(result.narration);
+          }
         }
         return;
       }
@@ -1999,6 +2051,17 @@ function handleClick(event) {
         mode: "asking",
         isInterrupted: true,
         teacherMood: "listening",
+      });
+      return;
+    }
+
+    if (action === "ask-teacher-prompt") {
+      const presetQuestion = actionTarget.dataset.prompt || "";
+      setTeacherSession({
+        mode: "asking",
+        isInterrupted: true,
+        teacherMood: "listening",
+        pendingQuestion: presetQuestion,
       });
       return;
     }
@@ -2585,11 +2648,15 @@ function setTeacherSession(patch) {
 }
 
 function renderTeacherMessages(session) {
-  return session.messages.map((message) => `
+  return `
+    <div class="teacher-session__dialog">
+      ${session.messages.map((message) => `
     <div class="teacher-bubble teacher-bubble--${message.role}">
       ${message.text}
     </div>
-  `).join("");
+  `).join("")}
+    </div>
+  `;
 }
 
 function renderTeacherQuestionForm(session) {
@@ -2599,6 +2666,45 @@ function renderTeacherQuestionForm(session) {
       <textarea name="teacherQuestion" placeholder="把你的问题告诉老师">${session.pendingQuestion || ""}</textarea>
       <button class="primary-button" type="submit">发送问题</button>
     </form>
+  `;
+}
+
+function getTeacherModeHint(session) {
+  switch (session.mode) {
+    case "interrupted":
+      return "老师正在等你的选择，可以继续听，也可以马上提问。";
+    case "asking":
+      return "把你卡住的地方直接问出来，老师会先回答，再带你回到这一页。";
+    case "answering":
+      return "老师正在整理答案，很快就会把你带回主线。";
+    case "resume-ready":
+      return "这一轮答疑已经结束，先收住问题，再回到这页的关键句。";
+    case "narrating":
+      return "老师正贴着这页内容讲解，你可以随时打断追问。";
+    default:
+      return "";
+  }
+}
+
+function renderTeacherSuggestedPrompts(session) {
+  if (!Array.isArray(session.suggestedPrompts) || session.suggestedPrompts.length === 0) {
+    return "";
+  }
+
+  return `
+    <div class="teacher-session__prompt-row">
+      <span class="teacher-session__prompt-label">你可以直接问</span>
+      <div class="teacher-session__prompt-list">
+        ${session.suggestedPrompts.map((prompt) => `
+          <button
+            class="teacher-session__prompt-chip"
+            type="button"
+            data-action="ask-teacher-prompt"
+            data-prompt="${prompt}"
+          >${prompt}</button>
+        `).join("")}
+      </div>
+    </div>
   `;
 }
 
@@ -2650,20 +2756,16 @@ function renderTeacherAvatar(session) {
   const mood = session.teacherMood || "idle";
   return `
     <button class="teacher-avatar teacher-avatar--${mood}" type="button" data-action="interrupt-teacher" aria-label="打断老师">
+      <span class="teacher-avatar__halo"></span>
       <div class="teacher-avatar__head">
         <span class="teacher-avatar__shadow"></span>
-        <span class="teacher-avatar__hair"></span>
-        <span class="teacher-avatar__face"></span>
+        <span
+          class="teacher-avatar__portrait teacher-avatar__portrait--${mood}"
+          style="background-image: url('/assets/teacher-agent-reference-sheet.png');"
+          aria-hidden="true"
+        ></span>
+        <span class="teacher-avatar__frame"></span>
         <span class="teacher-avatar__highlight"></span>
-        <span class="teacher-avatar__eyes">
-          <span class="teacher-avatar__eye"></span>
-          <span class="teacher-avatar__eye"></span>
-        </span>
-        <span class="teacher-avatar__mouth"></span>
-        <span class="teacher-avatar__blush">
-          <span class="teacher-avatar__blush-left"></span>
-          <span class="teacher-avatar__blush-right"></span>
-        </span>
       </div>
     </button>
   `;
@@ -2672,13 +2774,16 @@ function renderTeacherAvatar(session) {
 function renderTeacherSessionBlock(session) {
   const lastMessage = session.messages[session.messages.length - 1];
   const isResumeReady = session.mode === "resume-ready";
+  const shouldRenderDialog = session.mode === "asking" || isResumeReady;
+  const modeHint = getTeacherModeHint(session);
 
   return `
     <section class="teacher-session teacher-session--${session.mode}">
       ${renderTeacherAvatar(session)}
       <div class="teacher-session__body">
-        ${session.mode === "asking" ? renderTeacherMessages(session) : ""}
-        ${lastMessage && session.mode !== "asking" ? `<p class="teacher-session__message">${lastMessage.text}</p>` : ""}
+        ${modeHint ? `<p class="teacher-session__mode-hint">${modeHint}</p>` : ""}
+        ${shouldRenderDialog ? renderTeacherMessages(session) : ""}
+        ${lastMessage && !shouldRenderDialog ? `<p class="teacher-session__message">${lastMessage.text}</p>` : ""}
         ${session.isInterrupted && !isResumeReady ? `
           <div class="teacher-session__actions">
             <button class="secondary-button" type="button" data-action="resume-teacher">继续听</button>
@@ -2692,6 +2797,7 @@ function renderTeacherSessionBlock(session) {
           ${session.resumeBridgeText ? `<p class="teacher-session__bridge">${session.resumeBridgeText}</p>` : ""}
         ` : ""}
         ${session.mode === "asking" ? renderTeacherQuestionForm(session) : ""}
+        ${renderTeacherSuggestedPrompts(session)}
         ${session.mode !== "asking" && !isResumeReady && !session.isInterrupted ? `
           <button class="secondary-button" type="button" data-action="interrupt-teacher">打断</button>
         ` : ""}

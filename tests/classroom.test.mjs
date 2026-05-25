@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 
 import { getCurriculumUnit, lessons } from "../src/data/mathCourse.js";
@@ -37,6 +38,7 @@ test("buildLessonPackage normalizes fraction unit lesson content", () => {
   // Get fraction unit lessons
   const fractionUnitLessons = lessons.filter(l => l.unitId === "fraction-meaning-and-properties");
   const pkg = buildLessonPackage(fractionUnitLessons[0]);
+  const sourceQuizChain = fractionUnitLessons[0].quizChain;
   assert.equal(pkg.curriculumId, "renjiao-grade5-volume1");
   assert.equal(pkg.unitId, "fraction-meaning-and-properties");
   assert.equal(pkg.knowledgePointId, "fraction-meaning");
@@ -44,9 +46,9 @@ test("buildLessonPackage normalizes fraction unit lesson content", () => {
   assert.equal(pkg.slides[0].order, 1);
   assert.equal(pkg.interaction.conceptAction.includes("平均分"), true);
   assert.equal(pkg.questionBank[1].length, 3);
-  assert.equal(pkg.quizChain.length, 3);
-  assert.deepEqual(pkg.quizChain.map((question) => question.step), [1, 2, 3]);
-  assert.deepEqual(pkg.quizChain.map((question) => question.difficulty), [1, 2, 3]);
+  assert.equal(pkg.quizChain.length, sourceQuizChain.length);
+  assert.deepEqual(pkg.quizChain.map((question) => question.id), sourceQuizChain.map((question) => question.id));
+  assert.deepEqual(pkg.quizChain.map((question) => question.step), sourceQuizChain.map((question) => question.step));
   assert.equal(pkg.quiz.question, pkg.quizChain[0].prompt);
   assert.equal(pkg.quiz.difficultyLabel, "概念识别");
   assert.equal(pkg.narrationTimeline.length, 3);
@@ -193,14 +195,15 @@ test("start clears all progress and begins from first lesson", () => {
   assert.deepEqual(state.completedLessons, []);
 });
 
-test("buildLessonPackage preserves question visual, answerFocus, and interaction metadata", () => {
-  const lesson = lessons.find((item) => item.id === "equation-concept");
+test("buildLessonPackage preserves fill-blank interaction metadata on quiz questions", () => {
+  const lesson = lessons.find((item) => item.id === "fraction-division");
   const pkg = buildLessonPackage(lesson);
+  const fillBlankQuestion = pkg.quizChain.find((question) => question.type === "fill-blank");
 
-  assert.equal(pkg.quizChain[0].visual?.domain, "equation");
-  assert.equal(pkg.quizChain[0].visual?.sceneType, "balance-basic");
-  assert.deepEqual(pkg.quizChain[0].answerFocus, ["left", "right"]);
-  assert.equal(pkg.quizChain[0].interaction?.templateKey, "fill-blank");
+  assert.ok(fillBlankQuestion, "expected a fill-blank question in the default quiz chain");
+  assert.equal(fillBlankQuestion.interaction?.templateKey, "fill-blank");
+  assert.deepEqual(fillBlankQuestion.interaction?.items, ["分子", "分母"]);
+  assert.deepEqual(fillBlankQuestion.correctAnswer, ["6", "4"]);
 });
 
 test("migrated lesson exposes a 12-question chain for the default classroom flow", () => {
@@ -268,4 +271,62 @@ test("open-explanation initializes teacher session loading state", async () => {
   assert.equal(result.status, "loading");
   assert.equal(result.mode, "narrating");
   assert.equal(result.teacherMood, "speaking");
+});
+
+test("auto teacher bootstrap triggers when entering introducing from a non-lesson phase", async () => {
+  const { shouldAutoBeginTeacherSession } = await import("../src/main.js");
+
+  const prevState = createClassroomState();
+  const nextState = advanceFlow(prevState, { type: "start-from-lesson", lessonIndex: 0 });
+
+  assert.equal(shouldAutoBeginTeacherSession(prevState, nextState), true);
+});
+
+test("auto teacher bootstrap does not trigger when teacher session is already active", async () => {
+  const { shouldAutoBeginTeacherSession } = await import("../src/main.js");
+
+  const prevState = createClassroomState();
+  const nextState = {
+    ...advanceFlow(prevState, { type: "start-from-lesson", lessonIndex: 0 }),
+    teacherSession: {
+      ...createClassroomState().teacherSession,
+      status: "ready",
+      sessionId: "teacher-1",
+    },
+  };
+
+  assert.equal(shouldAutoBeginTeacherSession(prevState, nextState), false);
+});
+
+test("quiz phase renders choice options with a dedicated text wrapper", async () => {
+  const { renderAppForTest } = await import("../src/main.js");
+  const html = renderAppForTest({
+    phase: "quizzing",
+    quizStepIndex: 0,
+  });
+
+  assert.match(html, /class="quiz-options"/);
+  assert.match(html, /class="quiz-option__label"/);
+});
+
+test("quiz option styles enforce a stable two-column equal-card layout", () => {
+  const css = readFileSync(new URL("../src/styles/global.css", import.meta.url), "utf8");
+
+  assert.match(css, /\.quiz-options\s*\{[\s\S]*grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\)/);
+  assert.match(css, /\.quiz-option\s*\{[\s\S]*min-height:\s*120px/);
+  assert.match(css, /\.quiz-option\s*\{[\s\S]*align-items:\s*stretch/);
+  assert.match(css, /\.quiz-option__label\s*\{[\s\S]*word-break:\s*break-word/);
+});
+
+test("createClassroomState initializes teacherPrep as idle", () => {
+  const state = createClassroomState();
+  assert.deepEqual(state.teacherPrep, {
+    status: "idle",
+    percent: 0,
+    phaseLabel: "",
+    currentSlide: 0,
+    targetSlideCount: 0,
+    jobId: "",
+    error: "",
+  });
 });

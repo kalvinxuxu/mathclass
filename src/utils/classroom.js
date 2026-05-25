@@ -24,6 +24,18 @@ function createTeacherSessionState() {
   };
 }
 
+function createTeacherPrepState() {
+  return {
+    status: "idle",
+    percent: 0,
+    phaseLabel: "",
+    currentSlide: 0,
+    targetSlideCount: 0,
+    jobId: "",
+    error: "",
+  };
+}
+
 export function createClassroomState() {
   return {
     phase: "idle",
@@ -56,6 +68,7 @@ export function createClassroomState() {
     draggedItem: null,         // for drag-drop template
     placements: {},           // {itemId: zoneIndex} for drag-drop template
     teacherSession: createTeacherSessionState(),
+    teacherPrep: createTeacherPrepState(),
   };
 }
 
