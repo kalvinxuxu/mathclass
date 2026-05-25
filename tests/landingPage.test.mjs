@@ -238,3 +238,21 @@ test("preparing state renders teacher prep progress and blocks explanation playb
   assert.match(html, /第 4\/5 页语音生成中/);
   assert.doesNotMatch(html, /开始语音讲解/);
 });
+
+test("first five slides render teacher bubble from pre-generated lesson package", async () => {
+  const { renderAppForTest } = await import("../src/main.js");
+  const html = renderAppForTest({
+    phase: "explaining",
+    slideIndex: 2,
+    teacherLessonPackage: {
+      lessonId: "fraction-meaning",
+      slides: [
+        { slideIndex: 0, narrationText: "第一页讲稿", audioUrl: "/audio/0.mp3", status: "ready" },
+        { slideIndex: 1, narrationText: "第二页讲稿", audioUrl: "/audio/1.mp3", status: "ready" },
+        { slideIndex: 2, narrationText: "第三页讲稿", audioUrl: "/audio/2.mp3", status: "ready" },
+      ],
+    },
+  });
+
+  assert.match(html, /第三页讲稿/);
+});

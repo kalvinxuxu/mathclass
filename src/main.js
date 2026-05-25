@@ -51,6 +51,16 @@ let state = createClassroomState();
 let narrationWarmState = "idle";
 let narrationWarmPromise = null;
 
+function getPreparedSlideNarration(state, slideIndex) {
+  const prepared = state.teacherLessonPackage?.slides?.find((slide) => slide.slideIndex === slideIndex);
+  return prepared?.narrationText || "";
+}
+
+function getPreparedSlideAudio(state, slideIndex) {
+  const prepared = state.teacherLessonPackage?.slides?.find((slide) => slide.slideIndex === slideIndex);
+  return prepared?.audioUrl || "";
+}
+
 // Curriculum state
 let currentCurriculumKey = "grade5-volume1";
 let currentLessons = [];
@@ -1514,7 +1524,24 @@ function renderSlidePhase(lesson, pkg) {
 }
 
 function renderTeacherSessionInline() {
-  return state.teacherSession.status !== "idle" ? renderTeacherSessionBlock(state.teacherSession) : "";
+  if (state.teacherSession.status !== "idle") {
+    return renderTeacherSessionBlock(state.teacherSession);
+  }
+  // Render prepared narration from teacherLessonPackage for slides 0-4
+  if (state.slideIndex < 5 && state.teacherLessonPackage?.slides) {
+    const preparedNarration = getPreparedSlideNarration(state, state.slideIndex);
+    if (preparedNarration) {
+      const fakeSession = {
+        status: "ready",
+        mode: "narrating",
+        isInterrupted: false,
+        messages: [{ role: "teacher", text: preparedNarration }],
+        teacherMood: "speaking",
+      };
+      return renderTeacherSessionBlock(fakeSession);
+    }
+  }
+  return "";
 }
 
 function shouldRenderInteractiveBoard(lesson) {
@@ -1941,8 +1968,21 @@ async function handleClick(event) {
         if (state.voiceStatus === "speaking" || state.voiceStatus === "paused") {
           void voice.seek(pkg.narrationTimeline, lesson.id, prevIndex);
         }
-        // Sync current slide to teacher agent and get new narration
-        if (state.teacherSession?.sessionId) {
+        // Use pre-generated narration/audio for slides 0-4 when available
+        if (prevIndex < 5 && state.teacherLessonPackage?.slides) {
+          const preparedNarration = getPreparedSlideNarration(state, prevIndex);
+          if (preparedNarration) {
+            const session = getTeacherSession();
+            setTeacherSession({
+              messages: [...session.messages, { role: "teacher", text: preparedNarration }],
+            });
+            const preparedAudio = getPreparedSlideAudio(state, prevIndex);
+            if (preparedAudio) {
+              void playTeacherSpeech(preparedNarration);
+            }
+          }
+        } else if (state.teacherSession?.sessionId) {
+          // Fallback: sync current slide to teacher agent and get new narration
           const slide = pkg.slides[prevIndex];
           const result = await updateTeacherSlide({
             sessionId: state.teacherSession.sessionId,
@@ -1975,8 +2015,21 @@ async function handleClick(event) {
         if (state.voiceStatus === "speaking" || state.voiceStatus === "paused") {
           void voice.seek(pkg.narrationTimeline, lesson.id, nextIndex);
         }
-        // Sync current slide to teacher agent and get new narration
-        if (state.teacherSession?.sessionId) {
+        // Use pre-generated narration/audio for slides 0-4 when available
+        if (nextIndex < 5 && state.teacherLessonPackage?.slides) {
+          const preparedNarration = getPreparedSlideNarration(state, nextIndex);
+          if (preparedNarration) {
+            const session = getTeacherSession();
+            setTeacherSession({
+              messages: [...session.messages, { role: "teacher", text: preparedNarration }],
+            });
+            const preparedAudio = getPreparedSlideAudio(state, nextIndex);
+            if (preparedAudio) {
+              void playTeacherSpeech(preparedNarration);
+            }
+          }
+        } else if (state.teacherSession?.sessionId) {
+          // Fallback: sync current slide to teacher agent and get new narration
           const slide = pkg.slides[nextIndex];
           const result = await updateTeacherSlide({
             sessionId: state.teacherSession.sessionId,
