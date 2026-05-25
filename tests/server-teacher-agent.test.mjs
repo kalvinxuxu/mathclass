@@ -2,6 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 process.env.PORT = "3110";
+process.env.MINIMAX_API_KEY = "";
+process.env.MINIMAX_TEXT_API_KEY = "";
 const { server } = await import("../server.mjs");
 
 test.after(() => {
@@ -68,4 +70,40 @@ test("POST /api/teacher/ask returns an answer payload", async () => {
   assert.equal(response.status, 200);
   assert.equal(json.shouldResumeLesson, true);
   assert.match(json.answer, /平均分/);
+});
+
+test("POST /api/teacher/prep starts a teacher prep job", async () => {
+  const response = await fetch("http://localhost:3110/api/teacher/prep", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      lessonId: "fraction-meaning",
+      lessonTitle: "分数的意义",
+      slides: Array.from({ length: 5 }, (_, i) => ({ title: `第${i + 1}页`, body: `内容${i + 1}` })),
+    }),
+  });
+
+  const json = await response.json();
+  assert.equal(response.status, 200);
+  assert.equal(json.status, "preparing");
+  assert.match(json.jobId, /^teacher-prep-/);
+});
+
+test("GET /api/teacher/prep/status returns prep progress payload", async () => {
+  const started = await fetch("http://localhost:3110/api/teacher/prep", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      lessonId: "fraction-meaning",
+      lessonTitle: "分数的意义",
+      slides: Array.from({ length: 5 }, (_, i) => ({ title: `第${i + 1}页`, body: `内容${i + 1}` })),
+    }),
+  });
+  const startedJson = await started.json();
+
+  const status = await fetch(`http://localhost:3110/api/teacher/prep/status?jobId=${startedJson.jobId}`);
+  const json = await status.json();
+
+  assert.equal(status.status, 200);
+  assert.ok(typeof json.percent === "number");
 });

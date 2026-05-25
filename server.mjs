@@ -5,6 +5,7 @@ import {
   buildLessonTtsPackage,
   warmAllLessonTtsPackages,
   getTtsLibraryManifest,
+  requestMiniMaxSpeechForText,
 } from "./src/services/tts.js";
 import { createTeacherAgentService } from "./src/services/teacherAgent.js";
 
@@ -110,6 +111,32 @@ const server = http.createServer(async (req, res) => {
     }
   }
 
+  if (requestUrl.pathname === "/api/tts/speak" && req.method === "POST") {
+    try {
+      const payload = await readJson(req);
+      const { text } = payload || {};
+      if (!text) {
+        res.statusCode = 400;
+        res.setHeader("Content-Type", "application/json; charset=utf-8");
+        res.end(JSON.stringify({ error: "Missing text" }));
+        return;
+      }
+      const { audioHex } = await requestMiniMaxSpeechForText(text);
+      // Convert hex to base64 data URL for direct audio playback
+      const audioBuffer = Buffer.from(audioHex, "hex");
+      const base64 = audioBuffer.toString("base64");
+      const dataUrl = `data:audio/mpeg;base64,${base64}`;
+      res.statusCode = 200;
+      res.setHeader("Content-Type", "application/json; charset=utf-8");
+      res.end(JSON.stringify({ audioUrl: dataUrl }));
+      return;
+    } catch (error) {
+      res.statusCode = 500;
+      res.setHeader("Content-Type", "application/json; charset=utf-8");
+      res.end(JSON.stringify({ error: error?.message || "Failed to synthesize speech" }));
+      return;
+    }
+  }
 
 if (requestUrl.pathname === "/api/teacher/session" && req.method === "POST") {
   try {
@@ -121,7 +148,7 @@ if (requestUrl.pathname === "/api/teacher/session" && req.method === "POST") {
       res.end(JSON.stringify({ error: "Missing required fields: lessonId, knowledgePointId" }));
       return;
     }
-    const result = teacherAgent.startSession(payload);
+    const result = await teacherAgent.startSession(payload);
     res.statusCode = 200;
     res.setHeader("Content-Type", "application/json; charset=utf-8");
     res.end(JSON.stringify(result));
@@ -144,7 +171,7 @@ if (requestUrl.pathname === "/api/teacher/ask" && req.method === "POST") {
       res.end(JSON.stringify({ error: "Missing required fields: sessionId, question" }));
       return;
     }
-    const result = teacherAgent.askQuestion(payload);
+    const result = await teacherAgent.askQuestion(payload);
     res.statusCode = 200;
     res.setHeader("Content-Type", "application/json; charset=utf-8");
     res.end(JSON.stringify(result));
@@ -153,6 +180,71 @@ if (requestUrl.pathname === "/api/teacher/ask" && req.method === "POST") {
     res.statusCode = error?.message?.includes("not found") ? 404 : 500;
     res.setHeader("Content-Type", "application/json; charset=utf-8");
     res.end(JSON.stringify({ error: error?.message || "Failed to answer teacher question" }));
+    return;
+  }
+}
+
+if (requestUrl.pathname === "/api/teacher/slide" && req.method === "POST") {
+  try {
+    const payload = await readJson(req);
+    const { sessionId, slideIndex, slideTitle, slideBody, slideNote } = payload || {};
+    if (!sessionId) {
+      res.statusCode = 400;
+      res.setHeader("Content-Type", "application/json; charset=utf-8");
+      res.end(JSON.stringify({ error: "Missing sessionId" }));
+      return;
+    }
+    const result = await teacherAgent.updateSlide({
+      sessionId,
+      slideIndex,
+      currentSlide: { title: slideTitle, body: slideBody, note: slideNote },
+    });
+    res.statusCode = 200;
+    res.setHeader("Content-Type", "application/json; charset=utf-8");
+    res.end(JSON.stringify(result));
+    return;
+  } catch (error) {
+    res.statusCode = error?.message?.includes("not found") ? 404 : 500;
+    res.setHeader("Content-Type", "application/json; charset=utf-8");
+    res.end(JSON.stringify({ error: error?.message || "Failed to update teacher slide" }));
+    return;
+  }
+}
+
+if (requestUrl.pathname === "/api/teacher/prep" && req.method === "POST") {
+  try {
+    const payload = await readJson(req);
+    const result = await teacherAgent.startLessonPrep(payload);
+    res.statusCode = 200;
+    res.setHeader("Content-Type", "application/json; charset=utf-8");
+    res.end(JSON.stringify(result));
+    return;
+  } catch (error) {
+    res.statusCode = 500;
+    res.setHeader("Content-Type", "application/json; charset=utf-8");
+    res.end(JSON.stringify({ error: error?.message || "Failed to start teacher prep" }));
+    return;
+  }
+}
+
+if (requestUrl.pathname === "/api/teacher/prep/status" && req.method === "GET") {
+  const jobId = requestUrl.searchParams.get("jobId");
+  if (!jobId) {
+    res.statusCode = 400;
+    res.setHeader("Content-Type", "application/json; charset=utf-8");
+    res.end(JSON.stringify({ error: "Missing jobId" }));
+    return;
+  }
+  try {
+    const result = await teacherAgent.getLessonPrepStatus({ jobId });
+    res.statusCode = 200;
+    res.setHeader("Content-Type", "application/json; charset=utf-8");
+    res.end(JSON.stringify(result));
+    return;
+  } catch (error) {
+    res.statusCode = error?.message?.includes("not found") ? 404 : 500;
+    res.setHeader("Content-Type", "application/json; charset=utf-8");
+    res.end(JSON.stringify({ error: error?.message || "Failed to get teacher prep status" }));
     return;
   }
 }

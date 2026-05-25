@@ -41,3 +41,22 @@ test("askTeacher throws on non-ok response", async () => {
     globalThis.fetch = oldFetch;
   }
 });
+
+test("startTeacherLessonPrep posts lesson payload to prep endpoint", async () => {
+  const calls = [];
+  const oldFetch = globalThis.fetch;
+  globalThis.fetch = async (url, options) => {
+    calls.push({ url, options });
+    return { ok: true, json: async () => ({ jobId: "teacher-prep-1", status: "preparing", percent: 0 }) };
+  };
+
+  try {
+    const { startTeacherLessonPrep } = await import("../src/utils/teacherAgentClient.js");
+    const result = await startTeacherLessonPrep({ lessonId: "fraction-meaning", slides: [{ title: "第一页", body: "内容" }] });
+
+    assert.equal(calls[0].url, "/api/teacher/prep");
+    assert.equal(result.status, "preparing");
+  } finally {
+    globalThis.fetch = oldFetch;
+  }
+});
