@@ -14,8 +14,6 @@ const files = [
   "src/utils/speech.js",
   "src/styles/global.css",
   "src/styles/theme.css",
-  "docs/superpowers/specs/2026-05-11-curriculum-hierarchy-design.md",
-  "docs/superpowers/plans/2026-05-11-curriculum-hierarchy-difficulty-bank.md",
 ];
 
 for (const file of files) {

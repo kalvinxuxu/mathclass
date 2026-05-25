@@ -1,3 +1,11 @@
+## Implementation notes:
+
+- Teacher prep jobs now block explanation start until `percent === 100`
+- First five slide playback uses `teacherLessonPackage`
+- `playTeacherSpeech` remains available only for interrupt-answer flows
+
+---
+
 # Teacher Agent Prefetch First Five Slides Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
@@ -41,7 +49,7 @@
 - Modify: `tests/teacher-agent.test.mjs`
 - Modify: `src/services/teacherAgent.js`
 
-- [ ] **Step 1: Write failing prep-job tests in `tests/teacher-agent.test.mjs`**
+- [x] **Step 1: Write failing prep-job tests in `tests/teacher-agent.test.mjs`**
 
 ```js
 test("startLessonPrep creates a preparing job capped to first five slides", async () => {
@@ -95,12 +103,12 @@ test("getLessonPrepStatus returns ready with 100 percent when all first five sli
 });
 ```
 
-- [ ] **Step 2: Run the service tests to verify they fail**
+- [x] **Step 2: Run the service tests to verify they fail**
 
 Run: `node --test tests/teacher-agent.test.mjs`  
 Expected: FAIL with missing `startLessonPrep` and `getLessonPrepStatus`
 
-- [ ] **Step 3: Add prep-job service methods in `src/services/teacherAgent.js`**
+- [x] **Step 3: Add prep-job service methods in `src/services/teacherAgent.js`**
 
 ```js
 function createPrepJobId() {
@@ -150,7 +158,7 @@ async function buildTeacherLessonPackage({ slides, lessonTitle, buildNarration, 
 }
 ```
 
-- [ ] **Step 4: Expose job start/status methods from `createTeacherAgentService`**
+- [x] **Step 4: Expose job start/status methods from `createTeacherAgentService`**
 
 ```js
 const prepJobs = new Map();
@@ -180,12 +188,12 @@ async getLessonPrepStatus({ jobId }) {
 },
 ```
 
-- [ ] **Step 5: Run the service tests to verify they pass**
+- [x] **Step 5: Run the service tests to verify they pass**
 
 Run: `node --test tests/teacher-agent.test.mjs`  
 Expected: PASS including the new prep-job tests
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add tests/teacher-agent.test.mjs src/services/teacherAgent.js
@@ -199,7 +207,7 @@ git commit -m "feat: add teacher prep job service"
 - Modify: `src/services/teacherAgent.js`
 - Modify: `src/services/tts.js`
 
-- [ ] **Step 1: Write failing fallback and percent tests**
+- [x] **Step 1: Write failing fallback and percent tests**
 
 ```js
 test("prep status reaches 100 percent when fallback narration and fallback audio make slides playable", async () => {
@@ -221,12 +229,12 @@ test("prep status reaches 100 percent when fallback narration and fallback audio
 });
 ```
 
-- [ ] **Step 2: Run the service tests to verify they fail**
+- [x] **Step 2: Run the service tests to verify they fail**
 
 Run: `node --test tests/teacher-agent.test.mjs`  
 Expected: FAIL because fallback-ready and 100% progress are not yet implemented
 
-- [ ] **Step 3: Add dynamic-text TTS helper in `src/services/tts.js`**
+- [x] **Step 3: Add dynamic-text TTS helper in `src/services/tts.js`**
 
 ```js
 export async function synthesizeTeacherNarrationClip({ text, lessonId, slideIndex }) {
@@ -255,7 +263,7 @@ export async function synthesizeTeacherNarrationClip({ text, lessonId, slideInde
 }
 ```
 
-- [ ] **Step 4: Update prep job calculation in `src/services/teacherAgent.js`**
+- [x] **Step 4: Update prep job calculation in `src/services/teacherAgent.js`**
 
 ```js
 function computePrepPercent({ completedNarrationCount, completedAudioCount, targetSlideCount }) {
@@ -277,12 +285,12 @@ async function buildNarrationWithFallback({ lessonTitle, currentSlide }, config)
 }
 ```
 
-- [ ] **Step 5: Run the service tests to verify they pass**
+- [x] **Step 5: Run the service tests to verify they pass**
 
 Run: `node --test tests/teacher-agent.test.mjs`  
 Expected: PASS with fallback-ready slides and 100% progress
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add tests/teacher-agent.test.mjs src/services/teacherAgent.js src/services/tts.js
@@ -297,7 +305,7 @@ git commit -m "feat: add fallback-ready teacher prep progress"
 - Modify: `server.mjs`
 - Modify: `src/utils/teacherAgentClient.js`
 
-- [ ] **Step 1: Write failing API tests in `tests/server-teacher-agent.test.mjs`**
+- [x] **Step 1: Write failing API tests in `tests/server-teacher-agent.test.mjs`**
 
 ```js
 test("POST /api/teacher/prep starts a teacher prep job", async () => {
@@ -326,7 +334,7 @@ test("GET /api/teacher/prep/status returns prep progress payload", async () => {
 });
 ```
 
-- [ ] **Step 2: Write failing client tests in `tests/teacher-agent-client.test.mjs`**
+- [x] **Step 2: Write failing client tests in `tests/teacher-agent-client.test.mjs`**
 
 ```js
 test("startTeacherLessonPrep posts lesson payload to prep endpoint", async () => {
@@ -343,12 +351,12 @@ test("startTeacherLessonPrep posts lesson payload to prep endpoint", async () =>
 });
 ```
 
-- [ ] **Step 3: Run API and client tests to verify they fail**
+- [x] **Step 3: Run API and client tests to verify they fail**
 
 Run: `node --test tests/server-teacher-agent.test.mjs tests/teacher-agent-client.test.mjs`  
 Expected: FAIL with missing prep endpoints and missing client methods
 
-- [ ] **Step 4: Add HTTP endpoints in `server.mjs`**
+- [x] **Step 4: Add HTTP endpoints in `server.mjs`**
 
 ```js
 if (requestUrl.pathname === "/api/teacher/prep" && req.method === "POST") {
@@ -376,7 +384,7 @@ if (requestUrl.pathname === "/api/teacher/prep/status" && req.method === "GET") 
 }
 ```
 
-- [ ] **Step 5: Add client methods in `src/utils/teacherAgentClient.js`**
+- [x] **Step 5: Add client methods in `src/utils/teacherAgentClient.js`**
 
 ```js
 export async function startTeacherLessonPrep(payload) {
@@ -394,12 +402,12 @@ export async function getTeacherLessonPrepStatus(jobId) {
 }
 ```
 
-- [ ] **Step 6: Run API and client tests to verify they pass**
+- [x] **Step 6: Run API and client tests to verify they pass**
 
 Run: `node --test tests/server-teacher-agent.test.mjs tests/teacher-agent-client.test.mjs`  
 Expected: PASS
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git add tests/server-teacher-agent.test.mjs tests/teacher-agent-client.test.mjs server.mjs src/utils/teacherAgentClient.js
@@ -415,7 +423,7 @@ git commit -m "feat: add teacher prep progress APIs"
 - Modify: `src/main.js`
 - Modify: `src/styles/global.css`
 
-- [ ] **Step 1: Write failing state and render tests**
+- [x] **Step 1: Write failing state and render tests**
 
 ```js
 test("createClassroomState initializes teacherPrep as idle", () => {
@@ -452,12 +460,12 @@ test("preparing state renders teacher prep progress and blocks explanation playb
 });
 ```
 
-- [ ] **Step 2: Run classroom and render tests to verify they fail**
+- [x] **Step 2: Run classroom and render tests to verify they fail**
 
 Run: `node --test tests/classroom.test.mjs tests/landingPage.test.mjs`  
 Expected: FAIL because `teacherPrep` state and progress UI do not exist
 
-- [ ] **Step 3: Extend classroom state defaults in `src/utils/classroom.js`**
+- [x] **Step 3: Extend classroom state defaults in `src/utils/classroom.js`**
 
 ```js
 function createTeacherPrepState() {
@@ -484,7 +492,7 @@ export function createClassroomState() {
 }
 ```
 
-- [ ] **Step 4: Add progress panel render block in `src/main.js` and styles in `src/styles/global.css`**
+- [x] **Step 4: Add progress panel render block in `src/main.js` and styles in `src/styles/global.css`**
 
 ```js
 function renderTeacherPrepPanel(teacherPrep) {
@@ -522,12 +530,12 @@ function renderTeacherPrepPanel(teacherPrep) {
 }
 ```
 
-- [ ] **Step 5: Run classroom and render tests to verify they pass**
+- [x] **Step 5: Run classroom and render tests to verify they pass**
 
 Run: `node --test tests/classroom.test.mjs tests/landingPage.test.mjs`  
 Expected: PASS including `teacherPrep` defaults and progress panel rendering
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add tests/classroom.test.mjs tests/landingPage.test.mjs src/utils/classroom.js src/main.js src/styles/global.css
@@ -540,7 +548,7 @@ git commit -m "feat: add teacher prep state and progress UI"
 - Modify: `tests/classroom.test.mjs`
 - Modify: `src/main.js`
 
-- [ ] **Step 1: Write a failing explanation-gating test**
+- [x] **Step 1: Write a failing explanation-gating test**
 
 ```js
 test("open-explanation starts teacher prep instead of immediate narration replay", async () => {
@@ -565,12 +573,12 @@ test("open-explanation starts teacher prep instead of immediate narration replay
 });
 ```
 
-- [ ] **Step 2: Run the classroom test to verify it fails**
+- [x] **Step 2: Run the classroom test to verify it fails**
 
 Run: `node --test tests/classroom.test.mjs`  
 Expected: FAIL because `open-explanation` still starts `voice.replay(...)` immediately
 
-- [ ] **Step 3: Replace the `open-explanation` branch in `src/main.js`**
+- [x] **Step 3: Replace the `open-explanation` branch in `src/main.js`**
 
 ```js
 if (action === "open-explanation") {
@@ -599,7 +607,7 @@ if (action === "open-explanation") {
 }
 ```
 
-- [ ] **Step 4: Add the poll loop in `src/main.js`**
+- [x] **Step 4: Add the poll loop in `src/main.js`**
 
 ```js
 async function pollTeacherPrepUntilReady(jobId) {
@@ -630,12 +638,12 @@ async function pollTeacherPrepUntilReady(jobId) {
 }
 ```
 
-- [ ] **Step 5: Run the classroom test to verify it passes**
+- [x] **Step 5: Run the classroom test to verify it passes**
 
 Run: `node --test tests/classroom.test.mjs`  
 Expected: PASS with explanation blocked until prep is ready
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add tests/classroom.test.mjs src/main.js
@@ -648,7 +656,7 @@ git commit -m "feat: gate explanation on teacher prep readiness"
 - Modify: `tests/landingPage.test.mjs`
 - Modify: `src/main.js`
 
-- [ ] **Step 1: Write failing playback tests**
+- [x] **Step 1: Write failing playback tests**
 
 ```js
 test("first five slides render teacher bubble from pre-generated lesson package", async () => {
@@ -670,12 +678,12 @@ test("first five slides render teacher bubble from pre-generated lesson package"
 });
 ```
 
-- [ ] **Step 2: Run the render test to verify it fails**
+- [x] **Step 2: Run the render test to verify it fails**
 
 Run: `node --test tests/landingPage.test.mjs`  
 Expected: FAIL because render still relies on legacy `pkg.narrationTimeline`
 
-- [ ] **Step 3: Add package lookup helpers in `src/main.js`**
+- [x] **Step 3: Add package lookup helpers in `src/main.js`**
 
 ```js
 function getPreparedSlideNarration(state, slideIndex) {
@@ -689,7 +697,7 @@ function getPreparedSlideAudio(state, slideIndex) {
 }
 ```
 
-- [ ] **Step 4: Use prepared narration/audio for slide indexes 0-4**
+- [x] **Step 4: Use prepared narration/audio for slide indexes 0-4**
 
 ```js
 if (action === "next-slide") {
@@ -709,12 +717,12 @@ if (action === "next-slide") {
 }
 ```
 
-- [ ] **Step 5: Run the render test to verify it passes**
+- [x] **Step 5: Run the render test to verify it passes**
 
 Run: `node --test tests/landingPage.test.mjs`  
 Expected: PASS with prepared third-slide narration rendered from `teacherLessonPackage`
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add tests/landingPage.test.mjs src/main.js
@@ -726,17 +734,17 @@ git commit -m "feat: play first five slides from prepared teacher package"
 **Files:**
 - Modify: `docs/superpowers/plans/2026-05-25-teacher-agent-prefetch-first-five-slides-implementation-plan.md`
 
-- [ ] **Step 1: Run the focused regression suite**
+- [x] **Step 1: Run the focused regression suite**
 
 Run: `node --test tests/teacher-agent.test.mjs tests/server-teacher-agent.test.mjs tests/teacher-agent-client.test.mjs tests/classroom.test.mjs tests/landingPage.test.mjs`  
 Expected: PASS
 
-- [ ] **Step 2: Run the project smoke tests**
+- [x] **Step 2: Run the project smoke tests**
 
 Run: `npm test`  
 Expected: PASS
 
-- [ ] **Step 3: Update the completed plan with implementation notes**
+- [x] **Step 3: Update the completed plan with implementation notes**
 
 ```md
 Implementation notes:
@@ -745,7 +753,7 @@ Implementation notes:
 - `playTeacherSpeech` remains available only for interrupt-answer flows
 ```
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 git add docs/superpowers/plans/2026-05-25-teacher-agent-prefetch-first-five-slides-implementation-plan.md
