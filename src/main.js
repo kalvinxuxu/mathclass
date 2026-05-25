@@ -1955,7 +1955,10 @@ async function handleClick(event) {
     if (action === "open-explanation") {
       const nextState = advanceFlow(state, { type: "open-explanation" });
       setState(nextState);
-      if (voice.supported) {
+
+      // Only start voice replay if prep is already complete
+      // Otherwise the poll callback will handle playback when prep finishes
+      if (voice.supported && state.teacherPrep?.status === "ready") {
         void voice.replay(pkg.narrationTimeline, lesson.id);
       } else {
         setState({
