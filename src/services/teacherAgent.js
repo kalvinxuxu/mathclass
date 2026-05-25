@@ -278,7 +278,11 @@ export function createTeacherAgentService(options = {}) {
         targetSlideCount: job.targetSlideCount,
       });
       if (completedAudioCount < job.targetSlideCount) {
-        job.phaseLabel = `正在生成第 ${completedNarrationCount}/${job.targetSlideCount} 页讲解文案`;
+        // Audio phase: narration is done, audio is being generated
+        job.phaseLabel = `正在生成第 ${completedAudioCount + 1}/${job.targetSlideCount} 页讲解语音`;
+      } else if (completedNarrationCount < job.targetSlideCount) {
+        // Narration phase
+        job.phaseLabel = `正在生成第 ${completedNarrationCount + 1}/${job.targetSlideCount} 页讲解文案`;
       } else {
         job.phaseLabel = `讲解生成完毕`;
       }
