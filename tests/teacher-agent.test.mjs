@@ -5,6 +5,16 @@ import {
   createTeacherAgentService,
 } from "../src/services/teacherAgent.js";
 
+async function waitForPrepJob(jobId, service, maxMs = 2000) {
+  const deadline = Date.now() + maxMs;
+  while (Date.now() < deadline) {
+    const status = service.getLessonPrepStatus({ jobId });
+    if (status.status === "ready") return status;
+    await new Promise((r) => setTimeout(r, 10));
+  }
+  throw new Error("Prep job did not complete in time");
+}
+
 test("startSession builds an opening narration from lesson context", async () => {
   const service = createTeacherAgentService({ apiKey: "" });
   const result = await service.startSession({
@@ -144,7 +154,7 @@ test("getLessonPrepStatus returns ready with 100 percent when all first five sli
   });
 
   // Wait for async job to complete
-  await new Promise((resolve) => setTimeout(resolve, 50));
+  await waitForPrepJob(jobId, service);
 
   const status = await service.getLessonPrepStatus({ jobId });
 

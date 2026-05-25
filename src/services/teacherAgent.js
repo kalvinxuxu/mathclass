@@ -140,34 +140,6 @@ async function buildTeacherLessonPackage({ slides, lessonTitle, buildNarration, 
   };
 }
 
-async function runTeacherPrepJob(job, input, config, options) {
-  const { synthesizeSpeech } = options;
-  const buildNarration = async ({ lessonTitle, currentSlide }) => {
-    if (!hasMiniMaxCredentials(config)) {
-      return { text: buildSlideFallbackNarration({ currentSlide, lessonTitle }), fallback: true };
-    }
-    const prompt = buildSlideNarrationPrompt({ lessonTitle, currentSlide });
-    try {
-      const response = await requestMiniMaxTeacher(config, [{ role: "user", content: prompt }]);
-      return { text: response.text, fallback: false };
-    } catch {
-      return { text: buildSlideFallbackNarration({ currentSlide, lessonTitle }), fallback: true };
-    }
-  };
-
-  const result = await buildTeacherLessonPackage({
-    slides: job.package.slides,
-    lessonTitle: input.lessonTitle,
-    buildNarration,
-    synthesizeSpeech: synthesizeSpeech || (async ({ text }) => ({ audioUrl: "", backend: "browser", fallback: true })),
-  });
-
-  job.package = { lessonId: input.lessonId, slides: result.slides };
-  job.status = "ready";
-  job.percent = 100;
-  job.phaseLabel = "讲解生成完毕";
-}
-
 function buildSystemPrompt() {
   return [
     "你是一位温柔、鼓励式的小学数学老师。",
