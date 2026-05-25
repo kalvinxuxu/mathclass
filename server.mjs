@@ -214,6 +214,19 @@ if (requestUrl.pathname === "/api/teacher/slide" && req.method === "POST") {
 if (requestUrl.pathname === "/api/teacher/prep" && req.method === "POST") {
   try {
     const payload = await readJson(req);
+    const { lessonId, lessonTitle, slides } = payload || {};
+    if (!lessonId) {
+      res.statusCode = 400;
+      res.setHeader("Content-Type", "application/json; charset=utf-8");
+      res.end(JSON.stringify({ error: "Missing required field: lessonId" }));
+      return;
+    }
+    if (!Array.isArray(slides)) {
+      res.statusCode = 400;
+      res.setHeader("Content-Type", "application/json; charset=utf-8");
+      res.end(JSON.stringify({ error: "Missing or invalid required field: slides (must be an array)" }));
+      return;
+    }
     const result = await teacherAgent.startLessonPrep(payload);
     res.statusCode = 200;
     res.setHeader("Content-Type", "application/json; charset=utf-8");
@@ -236,7 +249,16 @@ if (requestUrl.pathname === "/api/teacher/prep/status" && req.method === "GET") 
     return;
   }
   try {
-    const result = await teacherAgent.getLessonPrepStatus({ jobId });
+    const rawJob = await teacherAgent.getLessonPrepStatus({ jobId });
+    const result = {
+      jobId: rawJob.jobId,
+      status: rawJob.status,
+      percent: rawJob.percent,
+      phaseLabel: rawJob.phaseLabel,
+      targetSlideCount: rawJob.targetSlideCount,
+      error: rawJob.error,
+      package: rawJob.status === "ready" ? rawJob.package : undefined,
+    };
     res.statusCode = 200;
     res.setHeader("Content-Type", "application/json; charset=utf-8");
     res.end(JSON.stringify(result));
