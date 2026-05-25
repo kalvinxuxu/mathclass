@@ -37,7 +37,7 @@ import {
   getPageMetadata,
   renderLandingSections,
 } from "./utils/landingPage.js";
-import { askTeacher, startTeacherSession, updateTeacherSlide } from "./utils/teacherAgentClient.js";
+import { askTeacher, startTeacherSession, updateTeacherSlide, startTeacherLessonPrep, getTeacherLessonPrepStatus } from "./utils/teacherAgentClient.js";
 
 // Browser-only globals — guard so we can import main.js in Node tests
 const root = typeof document !== "undefined" ? document.getElementById("root") : null;
@@ -200,6 +200,7 @@ function getActiveExplanationIndex(currentState) {
 }
 
 function getCurrentView() {
+  if (typeof window === "undefined") return "classroom";
   return getLandingViewFromSearch(window.location.search);
 }
 
@@ -2835,6 +2836,82 @@ export function renderAppForTest(overrides = {}) {
     return renderCurrentPhase(lesson, pkg);
   } finally {
     state = previousState;
+  }
+}
+
+export async function runActionForTest(action) {
+  // Initialize currentLessons if not set (for test environment)
+  if (currentLessons.length === 0) {
+    currentLessons = lessons;
+  }
+
+  if (action === "open-explanation") {
+    const lesson = getCurrentLesson();
+    const pkg = buildLessonPackage(lesson);
+
+    // Directly update state without render (avoids DOM dependency in tests)
+    state = {
+      ...state,
+      teacherPrep: {
+        status: "preparing",
+        percent: 0,
+        phaseLabel: "正在生成第 1/5 页讲解文案",
+        currentSlide: 1,
+        targetSlideCount: Math.min(5, pkg.slides.length),
+        jobId: "",
+        error: "",
+      },
+    };
+
+    const started = await startTeacherLessonPrep({
+      lessonId: lesson.id,
+      knowledgePointId: lesson.knowledgePointId,
+      lessonTitle: lesson.title,
+      slides: pkg.slides,
+    });
+
+    state = {
+      ...state,
+      teacherPrep: { ...state.teacherPrep, jobId: started.jobId },
+    };
+
+    await pollTeacherPrepUntilReady(started.jobId);
+    return;
+  }
+
+  throw new Error(`Unknown action: ${action}`);
+}
+
+export function getStateForTest() {
+  return state;
+}
+
+async function pollTeacherPrepUntilReady(jobId) {
+  while (true) {
+    const status = await getTeacherLessonPrepStatus(jobId);
+    // Directly update state without render (avoids DOM dependency in tests)
+    state = {
+      ...state,
+      teacherPrep: {
+        status: status.status,
+        percent: status.percent,
+        phaseLabel: status.phaseLabel,
+        currentSlide: status.currentSlide || 0,
+        targetSlideCount: status.targetSlideCount || 0,
+        jobId,
+        error: status.error || "",
+      },
+      teacherLessonPackage: status.package || null,
+    };
+
+    if (status.status === "ready" && status.percent === 100) {
+      return;
+    }
+
+    if (status.status === "error") {
+      return;
+    }
+    await new Promise((resolve) => setTimeout(resolve, 300));
   }
 }
 

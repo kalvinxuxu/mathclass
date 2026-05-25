@@ -330,3 +330,24 @@ test("createClassroomState initializes teacherPrep as idle", () => {
     error: "",
   });
 });
+
+test("open-explanation starts teacher prep instead of immediate narration replay", async () => {
+  const calls = [];
+  globalThis.fetch = async (url) => {
+    calls.push(url);
+    if (url === "/api/teacher/prep") {
+      return { ok: true, json: async () => ({ jobId: "teacher-prep-1", status: "preparing", percent: 0, targetSlideCount: 5 }) };
+    }
+    if (url.startsWith("/api/teacher/prep/status")) {
+      return { ok: true, json: async () => ({ jobId: "teacher-prep-1", status: "ready", percent: 100, phaseLabel: "课堂讲解准备完成", package: { lessonId: "fraction-meaning", slides: [] } }) };
+    }
+    throw new Error(`Unexpected url ${url}`);
+  };
+
+  const { runActionForTest, getStateForTest } = await import("../src/main.js");
+  await runActionForTest("open-explanation");
+  const state = getStateForTest();
+
+  assert.equal(calls.includes("/api/teacher/prep"), true);
+  assert.equal(state.teacherPrep.status, "ready");
+});
