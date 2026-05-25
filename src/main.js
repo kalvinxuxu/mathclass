@@ -1954,19 +1954,55 @@ async function handleClick(event) {
 
     if (action === "open-explanation") {
       const nextState = advanceFlow(state, { type: "open-explanation" });
-      setState(nextState);
+      setState({
+        ...nextState,
+        teacherPrep: {
+          status: "preparing",
+          percent: 0,
+          phaseLabel: "正在生成第 1/5 页讲解文案",
+          currentSlide: 1,
+          targetSlideCount: Math.min(5, pkg.slides.length),
+          jobId: "",
+          error: "",
+        },
+      });
 
-      // Only start voice replay if prep is already complete
-      // Otherwise the poll callback will handle playback when prep finishes
-      if (voice.supported && state.teacherPrep?.status === "ready") {
-        void voice.replay(pkg.narrationTimeline, lesson.id);
-      } else {
-        setState({
-          ...state,
-          voiceStatus: "unavailable",
-          voiceBackend: "browser",
-        });
-      }
+      void (async () => {
+        try {
+          const started = await startTeacherLessonPrep({
+            lessonId: lesson.id,
+            knowledgePointId: lesson.knowledgePointId,
+            lessonTitle: lesson.title,
+            slides: pkg.slides,
+          });
+
+          if (!started?.jobId) {
+            setState((s) => ({
+              ...s,
+              teacherPrep: { ...s.teacherPrep, status: "error", error: "Failed to start prep: no jobId returned" },
+            }));
+            return;
+          }
+
+          await pollTeacherPrepUntilReady(started.jobId);
+
+          // After poll completes, check if prep succeeded and play first slide
+          const postPollState = getState();
+          if (postPollState.teacherPrep?.status === "ready") {
+            const firstSlideAudio = getPreparedSlideAudio(postPollState, 0);
+            if (firstSlideAudio) {
+              void playPreparedAudioUrl(firstSlideAudio);
+            } else {
+              void voice.replay(pkg.narrationTimeline, lesson.id);
+            }
+          }
+        } catch (err) {
+          setState((s) => ({
+            ...s,
+            teacherPrep: { ...s.teacherPrep, status: "error", error: err.message },
+          }));
+        }
+      })();
       return;
     }
 
