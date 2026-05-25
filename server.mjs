@@ -8,8 +8,9 @@ import {
   requestMiniMaxSpeechForText,
 } from "./src/services/tts.js";
 import { createTeacherAgentService } from "./src/services/teacherAgent.js";
+import { synthesizeTeacherNarrationClip } from "./src/services/tts.js";
 
-const teacherAgent = createTeacherAgentService();
+const teacherAgent = createTeacherAgentService({ synthesizeSpeech: synthesizeTeacherNarrationClip });
 
 const port = Number(process.env.PORT || 3000);
 const root = process.cwd();
