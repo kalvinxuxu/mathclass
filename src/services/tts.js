@@ -224,13 +224,14 @@ export async function synthesizeTeacherNarrationClip({ text, lessonId, slideInde
       fallback: false,
       voice,
     };
-  } catch {
+  } catch (err) {
     return {
-      ok: true,
+      ok: false,
       audioUrl: "",
       backend: "browser",
       fallback: true,
       voice: "browser",
+      error: err.message,
     };
   }
 }
