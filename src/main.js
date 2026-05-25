@@ -61,6 +61,16 @@ function getPreparedSlideAudio(state, slideIndex) {
   return prepared?.audioUrl || "";
 }
 
+async function playPreparedAudioUrl(audioUrl) {
+  if (!audioUrl) return;
+  try {
+    const audio = new Audio(audioUrl);
+    await audio.play();
+  } catch {
+    // fallback - ignore if audio playback fails
+  }
+}
+
 // Curriculum state
 let currentCurriculumKey = "grade5-volume1";
 let currentLessons = [];
@@ -1971,14 +1981,18 @@ async function handleClick(event) {
         // Use pre-generated narration/audio for slides 0-4 when available
         if (prevIndex < 5 && state.teacherLessonPackage?.slides) {
           const preparedNarration = getPreparedSlideNarration(state, prevIndex);
-          if (preparedNarration) {
-            const session = getTeacherSession();
-            setTeacherSession({
-              messages: [...session.messages, { role: "teacher", text: preparedNarration }],
-            });
-            const preparedAudio = getPreparedSlideAudio(state, prevIndex);
+          const preparedAudio = getPreparedSlideAudio(state, prevIndex);
+          if (preparedNarration || preparedAudio) {
+            const narration = preparedNarration || "";
+            const fakeSession = {
+              mode: "narrating",
+              messages: [...(state.teacherSession?.messages || []), { role: "teacher", text: narration }],
+            };
+            setTeacherSession(fakeSession);
             if (preparedAudio) {
-              void playTeacherSpeech(preparedNarration);
+              void playPreparedAudioUrl(preparedAudio);
+            } else if (narration) {
+              void playTeacherSpeech(narration);
             }
           }
         } else if (state.teacherSession?.sessionId) {
@@ -2018,14 +2032,18 @@ async function handleClick(event) {
         // Use pre-generated narration/audio for slides 0-4 when available
         if (nextIndex < 5 && state.teacherLessonPackage?.slides) {
           const preparedNarration = getPreparedSlideNarration(state, nextIndex);
-          if (preparedNarration) {
-            const session = getTeacherSession();
-            setTeacherSession({
-              messages: [...session.messages, { role: "teacher", text: preparedNarration }],
-            });
-            const preparedAudio = getPreparedSlideAudio(state, nextIndex);
+          const preparedAudio = getPreparedSlideAudio(state, nextIndex);
+          if (preparedNarration || preparedAudio) {
+            const narration = preparedNarration || "";
+            const fakeSession = {
+              mode: "narrating",
+              messages: [...(state.teacherSession?.messages || []), { role: "teacher", text: narration }],
+            };
+            setTeacherSession(fakeSession);
             if (preparedAudio) {
-              void playTeacherSpeech(preparedNarration);
+              void playPreparedAudioUrl(preparedAudio);
+            } else if (narration) {
+              void playTeacherSpeech(narration);
             }
           }
         } else if (state.teacherSession?.sessionId) {
