@@ -98,6 +98,13 @@ function createPrepJobId() {
   return `teacher-prep-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 }
 
+function computePrepPercent({ completedNarrationCount, completedAudioCount, targetSlideCount }) {
+  if (!targetSlideCount) return 100;
+  const perNarration = 50 / targetSlideCount;
+  const perAudio = 50 / targetSlideCount;
+  return Math.round((completedNarrationCount * perNarration) + (completedAudioCount * perAudio));
+}
+
 function clampPrepSlides(slides = []) {
   return slides.slice(0, 5).map((slide, index) => ({
     slideIndex: index,
@@ -113,7 +120,7 @@ function clampPrepSlides(slides = []) {
   }));
 }
 
-async function buildTeacherLessonPackage({ slides, lessonTitle, buildNarration, synthesizeSpeech }) {
+async function buildTeacherLessonPackage({ slides, lessonTitle, buildNarration, synthesizeSpeech, onProgress }) {
   let completedNarrationCount = 0;
   let completedAudioCount = 0;
 
@@ -131,6 +138,10 @@ async function buildTeacherLessonPackage({ slides, lessonTitle, buildNarration, 
     slide.usedFallbackAudio = audio.fallback;
     slide.status = narration.fallback || audio.fallback ? "fallback-ready" : "ready";
     completedAudioCount += 1;
+
+    if (onProgress) {
+      onProgress({ completedNarrationCount, completedAudioCount });
+    }
   }
 
   return {
@@ -260,11 +271,25 @@ export function createTeacherAgentService(options = {}) {
       }
     };
 
+    const onProgress = ({ completedNarrationCount, completedAudioCount }) => {
+      job.percent = computePrepPercent({
+        completedNarrationCount,
+        completedAudioCount,
+        targetSlideCount: job.targetSlideCount,
+      });
+      if (completedAudioCount < job.targetSlideCount) {
+        job.phaseLabel = `正在生成第 ${completedNarrationCount}/${job.targetSlideCount} 页讲解文案`;
+      } else {
+        job.phaseLabel = `讲解生成完毕`;
+      }
+    };
+
     const result = await buildTeacherLessonPackage({
       slides: job.package.slides,
       lessonTitle: input.lessonTitle,
       buildNarration,
       synthesizeSpeech: synthesizeSpeech || (async ({ text }) => ({ audioUrl: "", backend: "browser", fallback: true })),
+      onProgress,
     });
 
     job.package = { lessonId: input.lessonId, slides: result.slides };

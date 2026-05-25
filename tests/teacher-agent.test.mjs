@@ -163,3 +163,24 @@ test("getLessonPrepStatus returns ready with 100 percent when all first five sli
   assert.equal(status.package.slides.length, 5);
   assert.equal(status.package.slides.every((slide) => slide.status === "ready"), true);
 });
+
+test("prep status reaches 100 percent when fallback narration and fallback audio make slides playable", async () => {
+  const service = createTeacherAgentService({
+    fetchImpl: async () => { throw new Error("model unavailable"); },
+    synthesizeSpeech: async () => ({ ok: false }),
+  });
+
+  const started = await service.startLessonPrep({
+    lessonId: "fraction-meaning",
+    lessonTitle: "分数的意义",
+    slides: Array.from({ length: 5 }, (_, i) => ({ title: `第${i + 1}页`, body: `内容${i + 1}` })),
+  });
+
+  // Wait for async job to complete
+  await waitForPrepJob(started.jobId, service);
+
+  const status = await service.getLessonPrepStatus({ jobId: started.jobId });
+
+  assert.equal(status.percent, 100);
+  assert.equal(status.package.slides.every((slide) => slide.status === "fallback-ready"), true);
+});

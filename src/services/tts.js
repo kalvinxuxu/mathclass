@@ -205,6 +205,36 @@ async function synthesizeLineToAudio(text, outputFile) {
   await writeFile(outputFile, decodeHexAudio(audioHex));
 }
 
+export async function requestMiniMaxSpeechForText(text) {
+  const { audioHex, extraInfo, traceId } = await requestMiniMaxSpeech(text);
+  return { audioHex, extraInfo, traceId };
+}
+
+export async function synthesizeTeacherNarrationClip({ text, lessonId, slideIndex }) {
+  try {
+    const { audioHex, voice } = await requestMiniMaxSpeechForText(text);
+    const fileName = `teacher-slide-${String(slideIndex).padStart(2, "0")}.mp3`;
+    const filePath = join(ttsRoot, lessonId, fileName);
+    await mkdir(dirname(filePath), { recursive: true });
+    await writeFile(filePath, Buffer.from(audioHex, "hex"));
+    return {
+      ok: true,
+      audioUrl: `/output/tts/minimax/${lessonId}/${fileName}`,
+      backend: "server",
+      fallback: false,
+      voice,
+    };
+  } catch {
+    return {
+      ok: true,
+      audioUrl: "",
+      backend: "browser",
+      fallback: true,
+      voice: "browser",
+    };
+  }
+}
+
 export async function buildLessonTtsPackage(lessonId) {
   const manifest = getTtsLessonManifest(lessonId);
   if (!manifest) {
