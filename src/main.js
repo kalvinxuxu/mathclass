@@ -2809,12 +2809,17 @@ function renderTeacherSessionBlock(session) {
 // ===== Test export =====
 
 export function renderAppForTest(overrides = {}) {
+  const baseState = createClassroomState();
   const testState = {
-    ...createClassroomState(),
+    ...baseState,
     ...overrides,
     teacherSession: {
-      ...createClassroomState().teacherSession,
+      ...baseState.teacherSession,
       ...(overrides.teacherSession || {}),
+    },
+    teacherPrep: {
+      ...baseState.teacherPrep,
+      ...(overrides.teacherPrep || {}),
     },
   };
 
