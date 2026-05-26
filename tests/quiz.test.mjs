@@ -57,12 +57,12 @@ test("validateQuestionBank catches missing levels and wrong counts", () => {
   });
   const wrongCountErrors = validateQuestionBank(
     makeQuestionBank({
-      3: [makeQuestion(3, 1), makeQuestion(3, 2)],
+      3: [makeQuestion(3, 1)],
     }),
   );
 
   assert.equal(missingLevelErrors.includes("difficulty 2 must be an array"), true);
-  assert.equal(wrongCountErrors.includes("difficulty 3 must contain at least 3 questions for migrated lessons"), true);
+  assert.equal(wrongCountErrors.includes("difficulty 3 must contain at least 2 questions"), true);
 });
 
 test("validateQuestionBank rejects extra difficulty levels", () => {

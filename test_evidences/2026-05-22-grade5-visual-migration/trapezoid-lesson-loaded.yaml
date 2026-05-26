@@ -1,0 +1,235 @@
+- main [ref=e239]:
+  - generic [ref=e240]:
+    - generic [ref=e241]:
+      - heading "小学数学 AI 课堂" [level=1] [ref=e242]
+      - paragraph [ref=e243]: 五年级上册 · 人教版
+    - generic [ref=e245]:
+      - generic [ref=e246]:
+        - button "▼ 分数的意义和性质 0/7 知识点" [ref=e247] [cursor=pointer]:
+          - generic [ref=e248]: ▼
+          - generic [ref=e249]: 分数的意义和性质
+          - generic [ref=e250]: 0/7 知识点
+        - generic [ref=e251]:
+          - button "→ 分数的意义 当前" [ref=e252] [cursor=pointer]:
+            - generic [ref=e253]: →
+            - generic [ref=e254]: 分数的意义
+            - generic [ref=e255]: 当前
+          - button "○ 分数与除法" [ref=e256] [cursor=pointer]:
+            - generic [ref=e257]: ○
+            - generic [ref=e258]: 分数与除法
+          - button "○ 真分数和假分数" [ref=e259] [cursor=pointer]:
+            - generic [ref=e260]: ○
+            - generic [ref=e261]: 真分数和假分数
+          - button "○ 分数的基本性质" [ref=e262] [cursor=pointer]:
+            - generic [ref=e263]: ○
+            - generic [ref=e264]: 分数的基本性质
+          - button "○ 约分" [ref=e265] [cursor=pointer]:
+            - generic [ref=e266]: ○
+            - generic [ref=e267]: 约分
+          - button "○ 通分" [ref=e268] [cursor=pointer]:
+            - generic [ref=e269]: ○
+            - generic [ref=e270]: 通分
+          - button "○ 分数和小数的互化" [ref=e271] [cursor=pointer]:
+            - generic [ref=e272]: ○
+            - generic [ref=e273]: 分数和小数的互化
+      - generic [ref=e274]:
+        - button "▼ 小数乘法 0/4 知识点" [ref=e275] [cursor=pointer]:
+          - generic [ref=e276]: ▼
+          - generic [ref=e277]: 小数乘法
+          - generic [ref=e278]: 0/4 知识点
+        - generic [ref=e279]:
+          - button "○ 小数乘整数" [ref=e280] [cursor=pointer]:
+            - generic [ref=e281]: ○
+            - generic [ref=e282]: 小数乘整数
+          - button "○ 小数乘小数" [ref=e283] [cursor=pointer]:
+            - generic [ref=e284]: ○
+            - generic [ref=e285]: 小数乘小数
+          - button "○ 乘法运算定律" [ref=e286] [cursor=pointer]:
+            - generic [ref=e287]: ○
+            - generic [ref=e288]: 乘法运算定律
+          - button "○ 小数乘法的应用" [ref=e289] [cursor=pointer]:
+            - generic [ref=e290]: ○
+            - generic [ref=e291]: 小数乘法的应用
+      - generic [ref=e292]:
+        - button "▼ 位置与方向 0/3 知识点" [ref=e293] [cursor=pointer]:
+          - generic [ref=e294]: ▼
+          - generic [ref=e295]: 位置与方向
+          - generic [ref=e296]: 0/3 知识点
+        - generic [ref=e297]:
+          - button "○ 用数对表示位置" [ref=e298] [cursor=pointer]:
+            - generic [ref=e299]: ○
+            - generic [ref=e300]: 用数对表示位置
+          - button "○ 方向与距离" [ref=e301] [cursor=pointer]:
+            - generic [ref=e302]: ○
+            - generic [ref=e303]: 方向与距离
+          - button "○ 位置与方向的应用" [ref=e304] [cursor=pointer]:
+            - generic [ref=e305]: ○
+            - generic [ref=e306]: 位置与方向的应用
+      - generic [ref=e307]:
+        - button "▼ 可能性 0/2 知识点" [ref=e308] [cursor=pointer]:
+          - generic [ref=e309]: ▼
+          - generic [ref=e310]: 可能性
+          - generic [ref=e311]: 0/2 知识点
+        - generic [ref=e312]:
+          - button "○ 可能性的大小" [ref=e313] [cursor=pointer]:
+            - generic [ref=e314]: ○
+            - generic [ref=e315]: 可能性的大小
+          - button "○ 用分数表示可能性" [ref=e316] [cursor=pointer]:
+            - generic [ref=e317]: ○
+            - generic [ref=e318]: 用分数表示可能性
+      - generic [ref=e319]:
+        - button "▼ 简易方程 0/4 知识点" [ref=e320] [cursor=pointer]:
+          - generic [ref=e321]: ▼
+          - generic [ref=e322]: 简易方程
+          - generic [ref=e323]: 0/4 知识点
+        - generic [ref=e324]:
+          - button "○ 用字母表示数" [ref=e325] [cursor=pointer]:
+            - generic [ref=e326]: ○
+            - generic [ref=e327]: 用字母表示数
+          - button "○ 方程的意义" [ref=e328] [cursor=pointer]:
+            - generic [ref=e329]: ○
+            - generic [ref=e330]: 方程的意义
+          - button "○ 解简单方程" [ref=e331] [cursor=pointer]:
+            - generic [ref=e332]: ○
+            - generic [ref=e333]: 解简单方程
+          - button "○ 方程的应用" [ref=e334] [cursor=pointer]:
+            - generic [ref=e335]: ○
+            - generic [ref=e336]: 方程的应用
+      - generic [ref=e337]:
+        - button "▼ 多边形的面积 0/4 知识点" [ref=e338] [cursor=pointer]:
+          - generic [ref=e339]: ▼
+          - generic [ref=e340]: 多边形的面积
+          - generic [ref=e341]: 0/4 知识点
+        - generic [ref=e342]:
+          - button "○ 平行四边形的面积" [ref=e343] [cursor=pointer]:
+            - generic [ref=e344]: ○
+            - generic [ref=e345]: 平行四边形的面积
+          - button "○ 三角形的面积" [ref=e346] [cursor=pointer]:
+            - generic [ref=e347]: ○
+            - generic [ref=e348]: 三角形的面积
+          - button "○ 梯形的面积" [ref=e349] [cursor=pointer]:
+            - generic [ref=e350]: ○
+            - generic [ref=e351]: 梯形的面积
+          - button "○ 组合图形的面积" [ref=e352] [cursor=pointer]:
+            - generic [ref=e353]: ○
+            - generic [ref=e354]: 组合图形的面积
+      - generic [ref=e355]:
+        - button "▼ 数学广角 0/2 知识点" [ref=e356] [cursor=pointer]:
+          - generic [ref=e357]: ▼
+          - generic [ref=e358]: 数学广角
+          - generic [ref=e359]: 0/2 知识点
+        - generic [ref=e360]:
+          - button "○ 集合" [ref=e361] [cursor=pointer]:
+            - generic [ref=e362]: ○
+            - generic [ref=e363]: 集合
+          - button "○ 鸡兔同笼" [ref=e364] [cursor=pointer]:
+            - generic [ref=e365]: ○
+            - generic [ref=e366]: 鸡兔同笼
+      - generic [ref=e367]:
+        - button "▼ 观察物体 0/3 知识点" [ref=e368] [cursor=pointer]:
+          - generic [ref=e369]: ▼
+          - generic [ref=e370]: 观察物体
+          - generic [ref=e371]: 0/3 知识点
+        - generic [ref=e372]:
+          - button "○ 从不同方向观察物体" [ref=e373] [cursor=pointer]:
+            - generic [ref=e374]: ○
+            - generic [ref=e375]: 从不同方向观察物体
+          - button "○ 从三个方向观察立体图形" [ref=e376] [cursor=pointer]:
+            - generic [ref=e377]: ○
+            - generic [ref=e378]: 从三个方向观察立体图形
+          - button "○ 观察物体的应用" [ref=e379] [cursor=pointer]:
+            - generic [ref=e380]: ○
+            - generic [ref=e381]: 观察物体的应用
+      - generic [ref=e382]:
+        - button "▼ 因数与倍数 0/4 知识点" [ref=e383] [cursor=pointer]:
+          - generic [ref=e384]: ▼
+          - generic [ref=e385]: 因数与倍数
+          - generic [ref=e386]: 0/4 知识点
+        - generic [ref=e387]:
+          - button "○ 因数和倍数的意义" [ref=e388] [cursor=pointer]:
+            - generic [ref=e389]: ○
+            - generic [ref=e390]: 因数和倍数的意义
+          - button "○ 找一个数的因数" [ref=e391] [cursor=pointer]:
+            - generic [ref=e392]: ○
+            - generic [ref=e393]: 找一个数的因数
+          - button "○ 质数和合数" [ref=e394] [cursor=pointer]:
+            - generic [ref=e395]: ○
+            - generic [ref=e396]: 质数和合数
+          - button "○ 因数的性质" [ref=e397] [cursor=pointer]:
+            - generic [ref=e398]: ○
+            - generic [ref=e399]: 因数的性质
+      - generic [ref=e400]:
+        - button "▼ 长方体和正方体 0/5 知识点" [ref=e401] [cursor=pointer]:
+          - generic [ref=e402]: ▼
+          - generic [ref=e403]: 长方体和正方体
+          - generic [ref=e404]: 0/5 知识点
+        - generic [ref=e405]:
+          - button "○ 长方体的认识" [ref=e406] [cursor=pointer]:
+            - generic [ref=e407]: ○
+            - generic [ref=e408]: 长方体的认识
+          - button "○ 正方体的认识" [ref=e409] [cursor=pointer]:
+            - generic [ref=e410]: ○
+            - generic [ref=e411]: 正方体的认识
+          - button "○ 长方体和正方体的关系" [ref=e412] [cursor=pointer]:
+            - generic [ref=e413]: ○
+            - generic [ref=e414]: 长方体和正方体的关系
+          - button "○ 长方体和正方体的表面积" [ref=e415] [cursor=pointer]:
+            - generic [ref=e416]: ○
+            - generic [ref=e417]: 长方体和正方体的表面积
+          - button "○ 长方体和正方体的体积" [ref=e418] [cursor=pointer]:
+            - generic [ref=e419]: ○
+            - generic [ref=e420]: 长方体和正方体的体积
+      - generic [ref=e421]:
+        - button "▼ 分数的加法和减法 0/4 知识点" [ref=e422] [cursor=pointer]:
+          - generic [ref=e423]: ▼
+          - generic [ref=e424]: 分数的加法和减法
+          - generic [ref=e425]: 0/4 知识点
+        - generic [ref=e426]:
+          - button "○ 同分母分数加法" [ref=e427] [cursor=pointer]:
+            - generic [ref=e428]: ○
+            - generic [ref=e429]: 同分母分数加法
+          - button "○ 同分母分数减法" [ref=e430] [cursor=pointer]:
+            - generic [ref=e431]: ○
+            - generic [ref=e432]: 同分母分数减法
+          - button "○ 异分母分数加法" [ref=e433] [cursor=pointer]:
+            - generic [ref=e434]: ○
+            - generic [ref=e435]: 异分母分数加法
+          - button "○ 带分数的加减法" [ref=e436] [cursor=pointer]:
+            - generic [ref=e437]: ○
+            - generic [ref=e438]: 带分数的加减法
+      - generic [ref=e439]:
+        - button "▼ 图形的运动 0/2 知识点" [ref=e440] [cursor=pointer]:
+          - generic [ref=e441]: ▼
+          - generic [ref=e442]: 图形的运动
+          - generic [ref=e443]: 0/2 知识点
+        - generic [ref=e444]:
+          - button "○ 轴对称图形" [ref=e445] [cursor=pointer]:
+            - generic [ref=e446]: ○
+            - generic [ref=e447]: 轴对称图形
+          - button "○ 图形的旋转" [ref=e448] [cursor=pointer]:
+            - generic [ref=e449]: ○
+            - generic [ref=e450]: 图形的旋转
+      - generic [ref=e451]:
+        - button "▼ 折线统计图 0/2 知识点" [ref=e452] [cursor=pointer]:
+          - generic [ref=e453]: ▼
+          - generic [ref=e454]: 折线统计图
+          - generic [ref=e455]: 0/2 知识点
+        - generic [ref=e456]:
+          - button "○ 认识折线统计图" [ref=e457] [cursor=pointer]:
+            - generic [ref=e458]: ○
+            - generic [ref=e459]: 认识折线统计图
+          - button "○ 折线统计图的应用" [ref=e460] [cursor=pointer]:
+            - generic [ref=e461]: ○
+            - generic [ref=e462]: 折线统计图的应用
+      - generic [ref=e463]:
+        - button "▼ 数学广角 0/2 知识点" [ref=e464] [cursor=pointer]:
+          - generic [ref=e465]: ▼
+          - generic [ref=e466]: 数学广角
+          - generic [ref=e467]: 0/2 知识点
+        - generic [ref=e468]:
+          - button "○ 找次品问题" [ref=e469] [cursor=pointer]:
+            - generic [ref=e470]: ○
+            - generic [ref=e471]: 找次品问题
+          - button "○ 优化思想" [ref=e472] [cursor=pointer]:
+            - generic [ref=e473]: ○
+            - generic [ref=e474]: 优化思想

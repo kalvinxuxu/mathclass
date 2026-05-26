@@ -61,13 +61,55 @@ function getPreparedSlideAudio(state, slideIndex) {
   return prepared?.audioUrl || "";
 }
 
+function getState() {
+  return state;
+}
+
+// Phase 1:课堂级共享音频引用
+let activePreparedAudio = null;
+let lessonPlaybackToken = 0;
+
+// Phase 2:helper函数
+function stopLessonAudioPlayback() {
+  if (activePreparedAudio) {
+    activePreparedAudio.pause();
+    activePreparedAudio.src = "";
+    activePreparedAudio = null;
+  }
+  // 停止浏览器语音 fallback
+  if (typeof window !== 'undefined' && window.speechSynthesis) {
+    window.speechSynthesis.cancel();
+  }
+}
+
+function claimLessonPlaybackToken() {
+  return ++lessonPlaybackToken;
+}
+
+function isLessonPlaybackTokenCurrent(token) {
+  return token === lessonPlaybackToken;
+}
+
 async function playPreparedAudioUrl(audioUrl) {
   if (!audioUrl) return;
+  // 播放前先停旧音频（Phase 3）
+  stopLessonAudioPlayback();
+  const playbackToken = claimLessonPlaybackToken();
   try {
     const audio = new Audio(audioUrl);
+    // Phase 3: 保存当前活跃音频引用
+    activePreparedAudio = audio;
     await audio.play();
+    // Phase 3: 仅当前token有效时才允许继续播放
+    if (!isLessonPlaybackTokenCurrent(playbackToken)) {
+      audio.pause();
+      audio.src = "";
+      activePreparedAudio = null;
+      return;
+    }
   } catch {
     // fallback - ignore if audio playback fails
+    activePreparedAudio = null;
   }
 }
 
@@ -164,6 +206,129 @@ function setState(nextState) {
 
 function updateState(updater) {
   applyState(updater(state));
+}
+
+function buildTeacherPrepPendingState(slideCount) {
+  return {
+    status: "preparing",
+    percent: 0,
+    phaseLabel: "正在生成第 1/5 页讲解文案",
+    currentSlide: 1,
+    targetSlideCount: Math.min(5, slideCount),
+    jobId: "",
+    error: "",
+  };
+}
+
+async function beginPreparedExplanation(lesson, pkg, { directState = false } = {}) {
+  const nextTeacherPrep = buildTeacherPrepPendingState(pkg.slides.length);
+
+  if (directState) {
+    state = {
+      ...state,
+      teacherPrep: nextTeacherPrep,
+    };
+  } else {
+    setState({
+      ...state,
+      teacherPrep: nextTeacherPrep,
+    });
+  }
+
+  try {
+    const started = await startTeacherLessonPrep({
+      lessonId: lesson.id,
+      knowledgePointId: lesson.knowledgePointId,
+      lessonTitle: lesson.title,
+      slides: pkg.slides,
+    });
+
+    if (!started?.jobId) {
+      const nextErrorState = {
+        ...state,
+        teacherPrep: { ...state.teacherPrep, status: "error", error: "Failed to start prep: no jobId returned" },
+      };
+      if (directState) {
+        state = nextErrorState;
+      } else {
+        setState(nextErrorState);
+      }
+      return;
+    }
+
+    if (directState) {
+      state = {
+        ...state,
+        teacherPrep: { ...state.teacherPrep, jobId: started.jobId },
+      };
+    } else {
+      setState({
+        ...state,
+        teacherPrep: { ...state.teacherPrep, jobId: started.jobId },
+      });
+    }
+
+    await pollTeacherPrepUntilReady(started.jobId, { directState });
+
+    const postPollState = getState();
+    if (postPollState.teacherPrep?.status !== "ready") {
+      return;
+    }
+
+    const firstSlideNarration = getPreparedSlideNarration(postPollState, 0);
+    const firstSlideAudio = getPreparedSlideAudio(postPollState, 0);
+    const explanationState = advanceFlow(postPollState, { type: "open-explanation" });
+    const nextState = {
+      ...explanationState,
+      teacherPrep: postPollState.teacherPrep,
+      teacherLessonPackage: postPollState.teacherLessonPackage,
+    };
+
+    if (directState) {
+      state = nextState;
+    } else {
+      setState(nextState);
+    }
+
+    if (firstSlideNarration) {
+      const nextTeacherSession = {
+        ...getTeacherSession(),
+        status: "ready",
+        mode: "narrating",
+        isInterrupted: false,
+        teacherMood: "speaking",
+        error: "",
+        messages: [{ role: "teacher", text: firstSlideNarration }],
+      };
+
+      if (directState) {
+        state = {
+          ...state,
+          teacherSession: nextTeacherSession,
+        };
+      } else {
+        setTeacherSession(nextTeacherSession);
+      }
+    }
+
+    if (firstSlideAudio) {
+      void playPreparedAudioUrl(firstSlideAudio);
+    } else if (firstSlideNarration) {
+      void playTeacherSpeech(firstSlideNarration);
+    } else if (!directState && voice.supported) {
+      void voice.replay(pkg.narrationTimeline, lesson.id);
+    }
+  } catch (err) {
+    const nextErrorState = {
+      ...state,
+      teacherPrep: { ...state.teacherPrep, status: "error", error: err.message },
+    };
+    if (directState) {
+      state = nextErrorState;
+    } else {
+      setState(nextErrorState);
+    }
+  }
 }
 
 export function shouldAutoBeginTeacherSession(prevState, nextState) {
@@ -1491,27 +1656,32 @@ function renderSlidePhase(lesson, pkg) {
 
   const teacherPrepPanel = renderTeacherPrepPanel(state.teacherPrep);
 
+  // Dual-column layout: slide content (left, 65-72%) + teacher panel (right, 28-35%)
   return `
     <div class="phase-container phase-container--slides">
-      <div class="phase-content">
-        <div class="slide-header">
-          <span class="slide-num">${state.slideIndex + 1} / ${pkg.slides.length}</span>
-          <span class="slide-type">${typeLabels[currentSlide.type] || ""}</span>
+      <div class="slides-dual-layout">
+        <div class="slides-main-column">
+          <div class="slide-header">
+            <span class="slide-num">${state.slideIndex + 1} / ${pkg.slides.length}</span>
+            <span class="slide-type">${typeLabels[currentSlide.type] || ""}</span>
+          </div>
+
+          ${renderVisualBlock(visual)}
+
+          <h2 class="slide-title">${currentSlide.title}</h2>
+
+          <div class="slide-body">
+            <p>${currentSlide.body}</p>
+          </div>
+
+          ${currentSlide.note ? `
+            <div class="slide-note">📝 ${currentSlide.note}</div>
+          ` : ""}
         </div>
 
-        ${teacherPrepPanel || renderTeacherSessionInline()}
-
-        ${renderVisualBlock(visual)}
-
-        <h2 class="slide-title">${currentSlide.title}</h2>
-
-        <div class="slide-body">
-          <p>${currentSlide.body}</p>
-        </div>
-
-        ${currentSlide.note ? `
-          <div class="slide-note">📝 ${currentSlide.note}</div>
-        ` : ""}
+        <aside class="slides-teacher-column">
+          ${teacherPrepPanel || renderTeacherSessionBlockWithIndicator(state.teacherSession.status !== "idle" ? state.teacherSession : null)}
+        </aside>
       </div>
 
       <div class="slide-nav">
@@ -1528,6 +1698,34 @@ function renderSlidePhase(lesson, pkg) {
         >
           ${isLastSlide ? "完成" : "→"}
         </button>
+      </div>
+    </div>
+  `;
+}
+
+function renderTeacherSessionBlockWithIndicator(session) {
+  // For inline display in slides phase - includes current slide indicator
+  const displaySession = session || {
+    status: "ready",
+    mode: "narrating",
+    isInterrupted: false,
+    messages: [],
+    teacherMood: "idle",
+  };
+  const inlineSession = {
+    ...displaySession,
+    showFullTranscript: true,
+  };
+
+  const currentPageIndicator = `第 ${state.slideIndex + 1} 页讲解中`;
+
+  return `
+    <div class="teacher-session-inline">
+      <div class="teacher-session-inline__header">
+        <span class="teacher-session-inline__page">${currentPageIndicator}</span>
+      </div>
+      <div class="teacher-session-inline__body">
+        ${renderTeacherSessionBlock(inlineSession)}
       </div>
     </div>
   `;
@@ -1953,60 +2151,15 @@ async function handleClick(event) {
     }
 
     if (action === "open-explanation") {
-      const nextState = advanceFlow(state, { type: "open-explanation" });
-      setState({
-        ...nextState,
-        teacherPrep: {
-          status: "preparing",
-          percent: 0,
-          phaseLabel: "正在生成第 1/5 页讲解文案",
-          currentSlide: 1,
-          targetSlideCount: Math.min(5, pkg.slides.length),
-          jobId: "",
-          error: "",
-        },
-      });
-
-      void (async () => {
-        try {
-          const started = await startTeacherLessonPrep({
-            lessonId: lesson.id,
-            knowledgePointId: lesson.knowledgePointId,
-            lessonTitle: lesson.title,
-            slides: pkg.slides,
-          });
-
-          if (!started?.jobId) {
-            setState((s) => ({
-              ...s,
-              teacherPrep: { ...s.teacherPrep, status: "error", error: "Failed to start prep: no jobId returned" },
-            }));
-            return;
-          }
-
-          await pollTeacherPrepUntilReady(started.jobId);
-
-          // After poll completes, check if prep succeeded and play first slide
-          const postPollState = getState();
-          if (postPollState.teacherPrep?.status === "ready") {
-            const firstSlideAudio = getPreparedSlideAudio(postPollState, 0);
-            if (firstSlideAudio) {
-              void playPreparedAudioUrl(firstSlideAudio);
-            } else {
-              void voice.replay(pkg.narrationTimeline, lesson.id);
-            }
-          }
-        } catch (err) {
-          setState((s) => ({
-            ...s,
-            teacherPrep: { ...s.teacherPrep, status: "error", error: err.message },
-          }));
-        }
-      })();
+      // Phase 5: 打开讲解时先停旧音频
+      stopLessonAudioPlayback();
+      void beginPreparedExplanation(lesson, pkg);
       return;
     }
 
     if (action === "prev-slide") {
+      // Phase 5: 翻页时先停旧音频
+      stopLessonAudioPlayback();
       if (state.slideIndex > 0) {
         const prevIndex = state.slideIndex - 1;
         setState({
@@ -2031,7 +2184,7 @@ async function handleClick(event) {
             if (preparedAudio) {
               void playPreparedAudioUrl(preparedAudio);
             } else if (narration) {
-              void playTeacherSpeech(narration);
+              void playTeacherSpeech(narration, { exclusiveLessonPlayback: true });
             }
           }
         } else if (state.teacherSession?.sessionId) {
@@ -2049,7 +2202,7 @@ async function handleClick(event) {
             setTeacherSession({
               messages: [...session.messages, { role: "teacher", text: result.narration }],
             });
-            void playTeacherSpeech(result.narration);
+            void playTeacherSpeech(result.narration, { exclusiveLessonPlayback: true });
           }
         }
       }
@@ -2057,6 +2210,8 @@ async function handleClick(event) {
     }
 
     if (action === "next-slide") {
+      // Phase 5: 翻页时先停旧音频
+      stopLessonAudioPlayback();
       const isLastSlide = state.slideIndex >= pkg.slides.length - 1;
       if (!isLastSlide) {
         const nextIndex = Math.min(state.slideIndex + 1, pkg.slides.length - 1);
@@ -2082,7 +2237,7 @@ async function handleClick(event) {
             if (preparedAudio) {
               void playPreparedAudioUrl(preparedAudio);
             } else if (narration) {
-              void playTeacherSpeech(narration);
+              void playTeacherSpeech(narration, { exclusiveLessonPlayback: true });
             }
           }
         } else if (state.teacherSession?.sessionId) {
@@ -2100,7 +2255,7 @@ async function handleClick(event) {
             setTeacherSession({
               messages: [...session.messages, { role: "teacher", text: result.narration }],
             });
-            void playTeacherSpeech(result.narration);
+            void playTeacherSpeech(result.narration, { exclusiveLessonPlayback: true });
           }
         }
         return;
@@ -2117,6 +2272,8 @@ async function handleClick(event) {
     }
 
     if (action === "finish-slides") {
+      // Phase 5: 完成slides时先停旧音频
+      stopLessonAudioPlayback();
       updateState((current) =>
         advanceFlow(current, {
           type: "next-slide",
@@ -2138,6 +2295,8 @@ async function handleClick(event) {
     }
 
     if (action === "interrupt-teacher") {
+      // Phase 5: 打断老师时先停旧音频
+      stopLessonAudioPlayback();
       voice.pause();
       setTeacherSession({
         mode: "interrupted",
@@ -2370,11 +2529,15 @@ async function handleClick(event) {
     }
 
     if (action === "back-to-home") {
+      // Phase 5: 返回首页时先停旧音频
+      stopLessonAudioPlayback();
       updateState((current) => createClassroomState());
       return;
     }
 
     if (action === "next-lesson") {
+      // Phase 5: 下一课时先停旧音频
+      stopLessonAudioPlayback();
       updateState((current) =>
         advanceFlow(current, { type: "next-lesson" })
       );
@@ -2758,10 +2921,11 @@ function setTeacherSession(patch) {
   });
 }
 
-function renderTeacherMessages(session) {
+function renderTeacherMessages(session, { newestFirst = false } = {}) {
+  const messages = newestFirst ? [...session.messages].reverse() : session.messages;
   return `
     <div class="teacher-session__dialog">
-      ${session.messages.map((message) => `
+      ${messages.map((message) => `
     <div class="teacher-bubble teacher-bubble--${message.role}">
       ${message.text}
     </div>
@@ -2827,10 +2991,16 @@ function canSpeakTeacherTextInBrowser() {
   );
 }
 
-export async function playTeacherSpeech(text) {
+export async function playTeacherSpeech(text, { exclusiveLessonPlayback = false } = {}) {
   if (!text || typeof fetch !== "function") {
     return false;
   }
+
+  // Phase 4: 若是课堂slide讲解fallback，则接入同一token体系
+  if (exclusiveLessonPlayback) {
+    stopLessonAudioPlayback();
+  }
+  const playbackToken = exclusiveLessonPlayback ? claimLessonPlaybackToken() : 0;
 
   try {
     const response = await fetch("/api/tts/speak", {
@@ -2841,7 +3011,19 @@ export async function playTeacherSpeech(text) {
     const data = await response.json().catch(() => ({}));
     if (response.ok && data.audioUrl && typeof globalThis.Audio === "function") {
       const audio = new Audio(data.audioUrl);
+      if (exclusiveLessonPlayback) {
+        activePreparedAudio = audio;
+      }
       await audio.play();
+      // 仅当前token有效时才允许继续播放（仅在exclusiveLessonPlayback模式下生效）
+      if (exclusiveLessonPlayback && !isLessonPlaybackTokenCurrent(playbackToken)) {
+        audio.pause();
+        audio.src = "";
+        if (activePreparedAudio === audio) {
+          activePreparedAudio = null;
+        }
+        return true; // 静音完成，不算失败
+      }
       return true;
     }
   } catch {
@@ -2857,6 +3039,7 @@ export async function playTeacherSpeech(text) {
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.lang = "zh-CN";
     window.speechSynthesis.speak(utterance);
+    // 注意：浏览器speechSynthesis无法真正取消，这里仅作记录
     return true;
   } catch {
     return false;
@@ -2885,7 +3068,8 @@ function renderTeacherAvatar(session) {
 function renderTeacherSessionBlock(session) {
   const lastMessage = session.messages[session.messages.length - 1];
   const isResumeReady = session.mode === "resume-ready";
-  const shouldRenderDialog = session.mode === "asking" || isResumeReady;
+  const shouldRenderFullTranscript = Boolean(session.showFullTranscript);
+  const shouldRenderDialog = session.mode === "asking" || isResumeReady || shouldRenderFullTranscript;
   const modeHint = getTeacherModeHint(session);
 
   return `
@@ -2893,7 +3077,7 @@ function renderTeacherSessionBlock(session) {
       ${renderTeacherAvatar(session)}
       <div class="teacher-session__body">
         ${modeHint ? `<p class="teacher-session__mode-hint">${modeHint}</p>` : ""}
-        ${shouldRenderDialog ? renderTeacherMessages(session) : ""}
+        ${shouldRenderDialog ? renderTeacherMessages(session, { newestFirst: shouldRenderFullTranscript }) : ""}
         ${lastMessage && !shouldRenderDialog ? `<p class="teacher-session__message">${lastMessage.text}</p>` : ""}
         ${session.isInterrupted && !isResumeReady ? `
           <div class="teacher-session__actions">
@@ -2958,49 +3142,7 @@ export async function runActionForTest(action) {
   if (action === "open-explanation") {
     const lesson = getCurrentLesson();
     const pkg = buildLessonPackage(lesson);
-
-    // Directly update state without render (avoids DOM dependency in tests)
-    state = {
-      ...state,
-      teacherPrep: {
-        status: "preparing",
-        percent: 0,
-        phaseLabel: "正在生成第 1/5 页讲解文案",
-        currentSlide: 1,
-        targetSlideCount: Math.min(5, pkg.slides.length),
-        jobId: "",
-        error: "",
-      },
-    };
-
-    try {
-      const started = await startTeacherLessonPrep({
-        lessonId: lesson.id,
-        knowledgePointId: lesson.knowledgePointId,
-        lessonTitle: lesson.title,
-        slides: pkg.slides,
-      });
-
-      if (!started?.jobId) {
-        state = {
-          ...state,
-          teacherPrep: { ...state.teacherPrep, status: "error", error: "Failed to start prep: no jobId returned" },
-        };
-        return;
-      }
-
-      state = {
-        ...state,
-        teacherPrep: { ...state.teacherPrep, jobId: started.jobId },
-      };
-
-      await pollTeacherPrepUntilReady(started.jobId);
-    } catch (err) {
-      state = {
-        ...state,
-        teacherPrep: { ...state.teacherPrep, status: "error", error: err.message },
-      };
-    }
+    await beginPreparedExplanation(lesson, pkg, { directState: true });
     return;
   }
 
@@ -3011,15 +3153,14 @@ export function getStateForTest() {
   return state;
 }
 
-async function pollTeacherPrepUntilReady(jobId) {
+async function pollTeacherPrepUntilReady(jobId, { directState = true } = {}) {
   const startTime = Date.now();
   const POLL_TIMEOUT_MS = 30000; // 30 second timeout
   const POLL_INTERVAL_MS = 300;
 
   while (true) {
     const status = await getTeacherLessonPrepStatus(jobId);
-    // Directly update state without render (avoids DOM dependency in tests)
-    state = {
+    const nextState = {
       ...state,
       teacherPrep: {
         status: status.status,
@@ -3032,6 +3173,11 @@ async function pollTeacherPrepUntilReady(jobId) {
       },
       teacherLessonPackage: status.package || null,
     };
+    if (directState) {
+      state = nextState;
+    } else {
+      setState(nextState);
+    }
 
     if (status.status === "ready" && status.percent === 100) {
       return;
@@ -3042,10 +3188,15 @@ async function pollTeacherPrepUntilReady(jobId) {
     }
 
     if (Date.now() - startTime > POLL_TIMEOUT_MS) {
-      state = {
+      const timeoutState = {
         ...state,
         teacherPrep: { ...state.teacherPrep, status: "error", error: "Prep timed out after 30s" },
       };
+      if (directState) {
+        state = timeoutState;
+      } else {
+        setState(timeoutState);
+      }
       return;
     }
 

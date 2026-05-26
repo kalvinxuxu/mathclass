@@ -350,4 +350,43 @@ test("open-explanation starts teacher prep instead of immediate narration replay
 
   assert.equal(calls.includes("/api/teacher/prep"), true);
   assert.equal(state.teacherPrep.status, "ready");
+  assert.equal(state.phase, "explaining");
+});
+
+test("open-explanation uses prepared first-slide narration fallback when no prepared audio exists", async () => {
+  const calls = [];
+  globalThis.fetch = async (url, options = {}) => {
+    calls.push({ url, options });
+    if (url === "/api/teacher/prep") {
+      return { ok: true, json: async () => ({ jobId: "teacher-prep-2", status: "preparing", percent: 0, targetSlideCount: 5 }) };
+    }
+    if (typeof url === "string" && url.startsWith("/api/teacher/prep/status")) {
+      return {
+        ok: true,
+        json: async () => ({
+          jobId: "teacher-prep-2",
+          status: "ready",
+          percent: 100,
+          phaseLabel: "课堂讲解准备完成",
+          package: {
+            lessonId: "fraction-meaning",
+            slides: [
+              { slideIndex: 0, narrationText: "第一页老师动态讲稿", audioUrl: "", status: "fallback-ready" },
+            ],
+          },
+        }),
+      };
+    }
+    if (url === "/api/tts/speak") {
+      return { ok: true, json: async () => ({}) };
+    }
+    throw new Error(`Unexpected url ${url}`);
+  };
+
+  const { runActionForTest } = await import("../src/main.js");
+  await runActionForTest("open-explanation");
+  await new Promise((resolve) => setTimeout(resolve, 0));
+
+  assert.equal(calls.some((call) => call.url === "/api/tts/speak"), true);
+  assert.equal(calls.some((call) => typeof call.url === "string" && call.url.startsWith("/api/tts/lesson")), false);
 });

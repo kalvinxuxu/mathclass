@@ -67,6 +67,7 @@ function question(prefix, difficulty, index, skillTarget, misconception, data) {
     // With visual meta, data layout: [prompt, answer, explanation, retryHint, {visual}]
     // Without: [prompt, answer, explanation, retryHint]
     const visualIdx = hasTrailingObject ? data.length - 1 : -1;
+    const interactionData = visualIdx > 0 && typeof data[visualIdx] === "object" ? data[visualIdx] : (data[6] || {});
     return {
       ...base,
       prompt: data[0],
@@ -74,8 +75,8 @@ function question(prefix, difficulty, index, skillTarget, misconception, data) {
       answerIndex: 0,
       explanation: data[3] || "",
       retryHint: data[4] || "",
-      interaction: visualIdx > 0 && typeof data[visualIdx] === "object" ? data[visualIdx] : (data[6] || {}),
-      correctAnswer: (data[6] && typeof data[6] === "object" && !hasTrailingObject) ? (data[6].correctAnswer || []) : [],
+      interaction: interactionData,
+      correctAnswer: interactionData.correctAnswer || [],
     };
   }
 
