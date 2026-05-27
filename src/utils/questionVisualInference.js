@@ -82,14 +82,17 @@ function buildCuboidSurfaceVisual(question) {
   const length = matchNumber(prompt, /长[是为]?\s*(\d+(?:\.\d+)?)/);
   const width = matchNumber(prompt, /宽[是为]?\s*(\d+(?:\.\d+)?)/);
   const height = matchNumber(prompt, /高[是为]?\s*(\d+(?:\.\d+)?)/);
+  if (length == null || width == null || height == null) {
+    return null;
+  }
 
   return {
     domain: "geometry",
     sceneType: "cuboid",
     params: {
-      length: length ?? 5,
-      width: width ?? 4,
-      height: height ?? 3,
+      length,
+      width,
+      height,
       showFaces: true,
       showSurfaceArea: true,
     },
@@ -115,14 +118,17 @@ function buildCuboidVolumeVisual(question) {
   const length = matchNumber(prompt, /长[是为]?\s*(\d+(?:\.\d+)?)/);
   const width = matchNumber(prompt, /宽[是为]?\s*(\d+(?:\.\d+)?)/);
   const height = matchNumber(prompt, /高[是为]?\s*(\d+(?:\.\d+)?)/);
+  if (length == null || width == null || height == null) {
+    return null;
+  }
 
   return {
     domain: "geometry",
     sceneType: "cuboid",
     params: {
-      length: length ?? 6,
-      width: width ?? 5,
-      height: height ?? 4,
+      length,
+      width,
+      height,
       showVolume: true,
     },
   };
@@ -216,12 +222,12 @@ function buildLineChartVisual(question) {
   const prompt = question?.prompt || question?.question || "";
   const monthData = [...prompt.matchAll(/(\d)月[^\d]*(\d+(?:\.\d+)?)/g)];
   const data = monthData.length > 0
-    ? monthData.map((m, i) => ({ label: `${m[1]}月`, value: Number(m[2]) }))
+    ? monthData.map((m) => ({ x: `${m[1]}月`, y: Number(m[2]), label: `${m[1]}月` }))
     : [
-        { label: "1月", value: 20 },
-        { label: "2月", value: 25 },
-        { label: "3月", value: 18 },
-        { label: "4月", value: 30 },
+        { x: "1月", y: 20, label: "1月" },
+        { x: "2月", y: 25, label: "2月" },
+        { x: "3月", y: 18, label: "3月" },
+        { x: "4月", y: 30, label: "4月" },
       ];
 
   return {

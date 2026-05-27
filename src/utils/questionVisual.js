@@ -3,6 +3,8 @@
  * Separated from lessonVisual.js to allow question-level visual lookup
  */
 
+import { inferQuestionVisual } from "./questionVisualInference.js";
+
 /**
  * Resolve visual from a slide object
  * @param {Object} lesson - lesson object
@@ -16,6 +18,7 @@ export function resolveSlideVisual(lesson, slideIndex) {
   if (Array.isArray(lesson.slideVisuals) && lesson.slideVisuals[slideIndex]) {
     return lesson.slideVisuals[slideIndex];
   }
+  if (lesson?.visual) return lesson.visual;
   return null;
 }
 
@@ -27,5 +30,5 @@ export function resolveSlideVisual(lesson, slideIndex) {
 export function resolveQuestionVisual(question) {
   if (question?.visual) return question.visual;
   if (question?.visualSpec) return question.visualSpec;
-  return null;
+  return inferQuestionVisual(question);
 }

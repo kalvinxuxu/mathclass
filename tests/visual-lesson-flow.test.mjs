@@ -84,13 +84,13 @@ test("getActiveVisual returns quiz visual in quiz phase when quiz.visual is set"
   assert.equal(result?.type, "equation", "Should prefer quiz visual in quiz phase");
 });
 
-test("getActiveVisual returns null in slides phase when no slide visual exists", () => {
+test("getActiveVisual falls back to lesson visual in slides phase when no slide visual exists", () => {
   const lesson = { id: "test", visual: { type: "geometry", data: {} } };
   const quiz = { visual: { type: "equation", data: {} } };
 
-  // No slides array and no slideVisuals - should return null, not lesson.visual fallback
+  // No slides array and no slideVisuals - should safely fall back to lesson.visual
   const result = getActiveVisual({ lesson, quiz, phase: "slides", slideIndex: 0 });
-  assert.equal(result, null, "Should return null when no slide-level visual is present");
+  assert.equal(result?.type, "geometry", "Should fall back to lesson-level visual when slide visual is missing");
 });
 
 test("getActiveVisual returns slide-specific visual when slideVisuals array exists", () => {

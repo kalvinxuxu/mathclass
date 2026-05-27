@@ -49,6 +49,18 @@ test("coordinate quiz questions resolve grid visuals from ordered pairs", () => 
   assert.match(renderVisualBlock(visual), /<svg/i);
 });
 
+test("line chart quiz questions infer question-level visuals when explicit config is missing", () => {
+  const question = getQuizQuestion("line-chart-reading", (prompt) => prompt.includes("7月大约是多少度"));
+  const visual = resolveQuestionVisual(question);
+
+  assert.equal(visual?.domain, "lineChart");
+  assert.equal(visual?.sceneType, "line-chart-reading");
+  assert.equal(Array.isArray(visual?.params?.points), true);
+  assert.equal(visual?.params?.points?.[2]?.x, "3月");
+  assert.equal(visual?.params?.points?.[2]?.y, 18);
+  assert.match(renderVisualBlock(visual), /折线统计图|<svg/i);
+});
+
 test("cuboid surface area concept questions return null when prompt lacks inferable dimensions", () => {
   const question = getQuizQuestion("cuboid-cube-surface-area", (prompt) => prompt.includes("长方体表面积的公式"));
   const visual = resolveQuestionVisual(question);
